@@ -1,20 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Study Tracker</title>
+<title>Study Buddy</title>
+<script src="theme.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <style>
-/* VOICE: calm study desk, one grumpy character
-   IDEA: a paper study planner with a stern tutor's face in the corner
-   PICTURE: the timer when studying; the angry face on the home screen
-   COLOUR and TYPE: existing green/rust on warm paper, system sans
-   LAYOUT: one 680px column, stacked cards */
-:root{color-scheme:light;--bg:#f6f5f1;--fg:#1d1d1b;--mut:#6b6a64;--card:#fff;--bd:#e2e0d8;--ac:#2f7d5b;--bk:#b4572f;--red:#c8321e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16171a;--fg:#ecebe6;--mut:#9a9890;--card:#202226;--bd:#33353a;--ac:#5cc496;--bk:#e58a5e;--red:#ff6a52}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#16171a;--fg:#ecebe6;--mut:#9a9890;--card:#202226;--bd:#33353a;--ac:#5cc496;--bk:#e58a5e;--red:#ff6a52}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;overflow-x:clip}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:26px 0 10px}
 .sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
@@ -65,6 +57,14 @@ a{color:var(--ac);font-weight:600}
 .meta{color:var(--mut);font-size:.9rem;margin:0 0 4px}
 @media(max-width:600px){.anger{grid-template-columns:80px minmax(0,1fr)}.anger svg{width:80px;height:80px}}
 @media print{:root:root:root{--bg:#fff;--fg:#000;--card:#fff;--bd:#999;--mut:#333}.noprint{display:none!important}.card{border:0;padding:0}}
+</style>
+<link rel="stylesheet" href="theme.css">
+<style>
+h1{font-size:clamp(1.8rem,5vw,2.3rem);line-height:1.1}.card{padding:22px}main .card.topic{padding:16px 20px;background:var(--card)}
+.cal .day{border:0;background:var(--well);align-items:stretch}.cal .day em{font-size:1.35rem;align-self:center;line-height:1}
+.cal .tdy{outline:2px solid var(--ac)}.cal .sel{box-shadow:inset 0 0 0 2px var(--fg)}
+#dlg .card{padding:24px}#dlg button{border-radius:8px;min-height:44px}
+.timer .time{color:var(--fg);font-weight:900;letter-spacing:-.02em}
 </style></head>
 <body><main id="app"></main>
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgm" style="margin-top:0"></p><input id="dlgi" style="display:none"><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="g" id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
@@ -137,7 +137,7 @@ function done(){var t=cur();if(!t){leave('home');return}var late=Date.now()-S.en
   else{S.mode='study';S.rem=1800;S.run=false}
   saveRun();render()}
 function tick(){if(!S.run)return;S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));if(S.rem<=0){done();return}paint()}
-function paint(){var a=document.getElementById('tm'),b=document.getElementById('pb');document.title=(S.run?fmt(S.rem)+' · ':'')+'Study Tracker';if(!a)return;a.textContent=fmt(S.rem);b.style.width=(100*(total()-S.rem)/total())+'%'}
+function paint(){var a=document.getElementById('tm'),b=document.getElementById('pb');document.title=(S.run?fmt(S.rem)+' · ':'')+'Study Buddy';if(!a)return;a.textContent=fmt(S.rem);b.style.width=(100*(total()-S.rem)/total())+'%'}
 setInterval(tick,250);
 try{var TW=new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},500)'],{type:'text/javascript'})));TW.onmessage=tick}catch(e){}
 function testAlert(){ctx();killN(S.ringN);S.ringN=[];var a=S.pend;S.pend=[];sched(0,'study');S.ringN=S.pend;S.pend=a;setTimeout(function(){killN(S.ringN);S.ringN=[]},2500);notify('Test notification','If you can hear the beep and see this, alerts are working.')}
@@ -195,6 +195,7 @@ function angerCard(){var m=dayMap(),i=streakInfo(m),any=Object.keys(m).length>0,
 function setRange(v){S.range=+v;render()}
 function calNav(d){var c=S.cal,nd=new Date(c.y,c.m+d,1);S.cal={y:nd.getFullYear(),m:nd.getMonth()};S.sel=null;render()}
 function selDay(k){S.sel=S.sel===k?null:k;render()}
+var LASTN=-1;// today's count at the last draw, so only a new flower pops
 function heat(){
   var m=dayMap(),n=0;S.topics.forEach(function(t){n+=t.sessions.length});
   var now=new Date();now.setHours(0,0,0,0);if(!S.cal)S.cal={y:now.getFullYear(),m:now.getMonth()};
@@ -202,11 +203,11 @@ function heat(){
   var h='<div class="row sp"><button class="g" onclick="calNav(-1)" aria-label="Previous month">‹</button><b>'+first.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</b><button class="g" onclick="calNav(1)" aria-label="Next month">›</button></div><div class="cal">';
   ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
   for(var i=0;i<first.getDay();i++)h+='<div></div>';
-  for(var d=1;d<=dim;d++){var dd=new Date(y,mo,d),k=key(dd),c=m[k]||0;mc+=c;var l=c===0?0:c<3?1:c<5?2:c<7?3:4;
-    h+='<div class="day l'+l+(dd.getTime()===now.getTime()?' tdy':'')+(S.sel===k?' sel':'')+'" role="button" tabindex="0" onclick="selDay(\''+k+'\')"><span>'+d+'</span>'+(c?'<em>'+c+'</em>':'')+'</div>'}
+  for(var d=1;d<=dim;d++){var dd=new Date(y,mo,d),k=key(dd),c=m[k]||0;mc+=c;var em=c===0?'':c<2?'🌱':c<4?'🌿':c<6?'🌷':'🌻',isT=dd.getTime()===now.getTime();
+    h+='<div class="day'+(isT?' tdy':'')+(S.sel===k?' sel':'')+'" role="button" tabindex="0" aria-label="'+d+': '+c+' session'+(c===1?'':'s')+'" title="'+c+' session'+(c===1?'':'s')+'" onclick="selDay(\''+k+'\')"><span>'+d+'</span>'+(c?'<em'+(isT&&c!==LASTN?' class="pop-in"':'')+'>'+em+'</em>':'')+'</div>';if(isT)LASTN=c}
   h+='</div>';
   var si=streakInfo(m);
-  h+='<div class="stats"><span><b>'+mc+'</b> this month</span><span><b>'+n+'</b> total</span><span><b>'+Object.keys(m).length+'</b> active days</span><span><b>'+si.streak+'</b> day streak</span></div>';
+  h+='<div class="stats"><span><b>'+mc+'</b> this month</span><span><b>'+n+'</b> total</span><span><b>'+Object.keys(m).length+'</b> active days</span><span>🔥 <b>'+si.streak+'</b> day streak</span></div>';
   if(S.sel){var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(key(new Date(x.s))===S.sel)rows.push({t:t.name,s:x.s,e:x.e})})});rows.sort(function(a,b){return a.s-b.s});
     var p=S.sel.split('-'),ld=new Date(+p[0],p[1]-1,+p[2]);
     h+='<div class="dl"><b>'+dt(ld.getTime())+'</b>';
@@ -239,7 +240,7 @@ function render(){
   if(S.view==='topic'&&!cur())S.view='home';
   if(S.view==='report')h=report();
   else if(S.view==='home'){
-    h+='<div class="row sp"><h1>Study Tracker</h1><div class="row"><a class="g" href="couple.html" style="padding:10px 14px;border:1px solid var(--bd);border-radius:10px;text-decoration:none;color:var(--fg);font-weight:600">Study together</a><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
+    h+='<div class="row sp"><h1>Your garden 🌱</h1><div class="row"><a class="btn" href="couple.html">👫 Study together</a><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
     h+=angerCard();
     h+='<div class="card">'+heat()+'</div>';
     h+='<h2>Add a topic</h2><form class="row" onsubmit="event.preventDefault();addTopic()"><input id="nt" placeholder="What are you studying?" maxlength="80" aria-label="New topic"><button>Add</button></form>';

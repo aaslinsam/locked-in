@@ -1,16 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Study together · Study Tracker</title>
+<title>Study together · Study Buddy</title>
+<script src="theme.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <style>
-/* Concept build: neutral styling on purpose, the theme comes later.
-   Everything themeable lives in these variables. */
-:root{color-scheme:light;--bg:#f4f4f2;--fg:#1c1c1c;--mut:#6a6a66;--card:#fff;--bd:#e0e0dc;--ac:#2f7d5b;--me:#2f7d5b;--them:#7a4fb5;--red:#c8321e;--amb:#e0b23a}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#151617;--fg:#ececea;--mut:#9b9b96;--card:#1f2022;--bd:#34363a;--ac:#5cc496;--me:#5cc496;--them:#b48ef0;--red:#ff6a52}}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.6rem;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
 .sub{color:var(--mut);margin:4px 0 0;font-size:.92rem}
@@ -56,6 +51,12 @@ a{color:var(--ac);font-weight:600}
 .empty{color:var(--mut);text-align:center;margin:auto;font-size:.92rem}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chat{grid-column:1/-1;height:460px}}
 @media(max-width:620px){.grid,.lobby{grid-template-columns:minmax(0,1fr)}}
+</style>
+<link rel="stylesheet" href="theme.css">
+<style>
+h1{font-size:clamp(1.8rem,5vw,2.4rem);line-height:1.1}.card{padding:22px}
+.cal .d{border:0;background:var(--well);flex-direction:column;justify-content:space-between}.cal .d em{font-style:normal;font-size:1.05rem;align-self:center;line-height:1}
+.stats div{background:var(--well)}.pill{background:var(--well);border:0;text-decoration:none}
 </style></head>
 <body><main id="app"><p class="sub">Loading…</p></main>
 <script>
@@ -96,12 +97,12 @@ function live(){
   chan.subscribe();chan.want=want}
 function stopLive(){if(chan){sb.removeChannel(chan);chan=null}}
 setInterval(()=>{if(room&&!busy&&document.visibilityState==='visible')load()},30000);// safety net if live updates drop
-function fail(e){const el=$('#err');if(el)el.textContent=e.message||String(e);else $('#app').innerHTML='<div class="card"><p class="err">'+esc(e.message||e)+'</p><p class="sub">If this mentions a missing table or function, run couple.sql in Supabase first.</p></div>'}
+function fail(e){if(window.toast&&room)toast(e.message||String(e),true);const el=$('#err');if(el)el.textContent=e.message||String(e);else $('#app').innerHTML='<div class="card"><p class="err">'+esc(e.message||e)+'</p><p class="sub">If this mentions a missing table or function, run couple.sql in Supabase first.</p></div>'}
 const myName=()=>((me.user_metadata&&(me.user_metadata.full_name||me.user_metadata.name))||(me.email||'').split('@')[0]||'').slice(0,40);
 
 /* ---- lobby: create or join ---- */
 function lobby(){
-  $('#app').innerHTML=`<div class="row sp"><div><h1>Study together</h1><p class="sub">Pair up with one person. You each keep your own calendar and timer, and see each other's progress here.</p></div><a href="app.html">← My tracker</a></div>
+  $('#app').innerHTML=`<div class="row sp"><div><h1>Study together 👫</h1><p class="sub">Pair up with one person. You each keep your own calendar and timer, and see each other's progress here.</p></div><a class="link-up" href="app.html">← My garden</a></div>
   <div class="lobby">
     <div class="card"><h2>Start a room</h2><p class="sub">You get a code. Send it to your study partner.</p><div class="row" style="margin-top:14px"><button id="mk">Create room</button></div></div>
     <div class="card"><h2>Join a room</h2><p class="sub">Enter the 6-character code your partner sent you.</p><form class="row" id="jf" style="margin-top:14px"><input id="jc" maxlength="6" placeholder="ABC123" aria-label="Room code" autocomplete="off" required><button>Join</button></form></div>
@@ -121,13 +122,13 @@ function person(m,mine){
   let week=0;const wk=new Date(now);wk.setDate(wk.getDate()-6);topics.forEach(t=>(t.sessions||[]).forEach(x=>{if(x.s>=wk.getTime())week++}));
   let total=0;topics.forEach(t=>total+=(t.sessions||[]).length);
   let g=['S','M','T','W','T','F','S'].map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
-  for(let d=1;d<=dim;d++){const dd=new Date(c.y,c.m,d),n=map[key(dd)]||0,pct=n?Math.min(85,20+n*15):0;
-    g+=`<div class="d${dd.getTime()===now.getTime()?' tdy':''}" style="${pct?`background:color-mix(in srgb,${col} ${pct}%,var(--card))`:''}" title="${n} session${n===1?'':'s'}">${d}</div>`}
+  for(let d=1;d<=dim;d++){const dd=new Date(c.y,c.m,d),n=map[key(dd)]||0,em=n===0?'':n<2?'🌱':n<4?'🌿':n<6?'🌷':'🌻';
+    g+=`<div class="d${dd.getTime()===now.getTime()?' tdy':''}" title="${n} session${n===1?'':'s'}"><span>${d}</span>${em?`<em>${em}</em>`:''}</div>`}
   const recent=topics.filter(t=>(t.sessions||[]).length).sort((x,y)=>y.sessions[y.sessions.length-1].e-x.sessions[x.sessions.length-1].e).slice(0,3).map(t=>esc(t.name)).join(', ');
   return `<section class="card" aria-label="${esc(m.display_name)}">
     <div class="who"><span class="dot" style="background:${col}"></span><b>${esc(m.display_name)}${mine?' (you)':''}</b></div>
     <div class="mood"><div role="img" aria-label="Mood: ${level(a)}">${face(a)}</div><div><b>${level(a)}</b><div class="meter"><i style="left:${a}%"></i></div><span class="sub" style="margin:0">${i.today?i.today+' session'+(i.today>1?'s':'')+' today':i.miss===1?'Nothing yet today':any?'Last studied '+(i.miss-1)+' day'+(i.miss>2?'s':'')+' ago':'No sessions yet'}</span></div></div>
-    <div class="stats"><div><b>${i.today}</b><span>today</span></div><div><b>${i.streak}</b><span>day streak</span></div><div><b>${(week/2).toFixed(1)}h</b><span>last 7 days</span></div><div><b>${total}</b><span>sessions</span></div></div>
+    <div class="stats"><div><b>${i.today}</b><span>today</span></div><div><b>🔥 ${i.streak}</b><span>day streak</span></div><div><b>${(week/2).toFixed(1)}h</b><span>last 7 days</span></div><div><b>${total}</b><span>sessions</span></div></div>
     <div class="row sp"><button class="g" data-cal="${m.user_id}" data-d="-1" aria-label="Previous month" style="min-height:36px;padding:4px 12px">‹</button><b style="font-size:.92rem">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="g" data-cal="${m.user_id}" data-d="1" aria-label="Next month" style="min-height:36px;padding:4px 12px">›</button></div>
     <div class="cal">${g}</div>
     <div class="topics">${recent?'Recently: '+recent:'No topics studied yet.'}</div></section>`}
@@ -135,7 +136,7 @@ function dash(){
   const mine=members.find(m=>m.user_id===me.id),partner=members.find(m=>m.user_id!==me.id);
   const draft=$('#say')?$('#say').value:'',focus=document.activeElement&&document.activeElement.id==='say';
   $('#app').innerHTML=`<div class="top"><div><h1>Study together</h1><p class="sub">Room <b>${esc(room)}</b> · ${partner?'connected with '+esc(partner.display_name):'waiting for your partner'}</p></div>
-    <div class="row"><a href="app.html" class="pill">My tracker</a><button class="g" id="cp">Copy code</button><button class="g" id="lv">Leave room</button></div></div>
+    <div class="row"><a href="app.html" class="btn">🌱 My garden</a><button class="g" id="cp">Copy code</button><button class="g" id="lv">Leave room</button></div></div>
     ${partner?'':`<div class="card" style="text-align:center;margin-bottom:16px"><p class="sub">Send this code to your study partner. They open Study together and choose Join a room.</p><div class="code">${esc(room)}</div><p class="sub">This page updates by itself when they join.</p></div>`}
     <div class="grid">${person(mine,true)}${partner?person(partner,false):`<section class="card"><p class="empty" style="margin:40px 0">Your partner's progress will show here.</p></section>`}
       <section class="card chat" aria-label="Chat"><h2>Messages</h2><div id="msgs" aria-live="polite"></div>
@@ -144,7 +145,7 @@ function dash(){
   $('#say').value=draft;if(focus)$('#say').focus();paintChat(true);
   document.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const c=cal[b.dataset.cal],n=new Date(c.y,c.m+ +b.dataset.d,1);cal[b.dataset.cal]={y:n.getFullYear(),m:n.getMonth()};dash()});
   $('#cp').onclick=async e=>{try{await navigator.clipboard.writeText(room);e.currentTarget.textContent='Copied'}catch(_){e.currentTarget.textContent=room}};
-  $('#lv').onclick=async e=>{if(!confirm('Leave this room? '+(partner?'Your partner stays in it.':'The room and its messages will be deleted.')))return;e.currentTarget.disabled=true;const r=await sb.rpc('leave_room');if(r.error)return fail(r.error);stopLive();cal={};load()};
+  $('#lv').onclick=async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to leave';toast(partner?'Leaving keeps your partner in the room.':'Leaving deletes this room and its messages.');setTimeout(()=>{b.dataset.sure='';b.textContent='Leave room'},4000);return}e.currentTarget.disabled=true;const r=await sb.rpc('leave_room');if(r.error)return fail(r.error);stopLive();cal={};load()};
   $('#sf').onsubmit=async e=>{e.preventDefault();const i=$('#say'),body=i.value.trim();if(!body)return;i.value='';
     const r=await sb.from('messages').insert({room_code:room,user_id:me.id,body}).select('id,user_id,body,created_at').single();
     if(r.error){i.value=body;return fail(r.error)}if(!msgs.some(x=>x.id===r.data.id)){msgs.push(r.data);paintChat(true)}}}
