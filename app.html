@@ -63,7 +63,7 @@ h1{font-size:clamp(1.8rem,5vw,2.3rem);line-height:1.1}.card{padding:22px}main .c
 .cal .tdy{outline:2px solid var(--ac)}.cal .sel{box-shadow:inset 0 0 0 2px var(--fg)}
 #dlg .card{padding:24px}#dlg button{border-radius:8px;min-height:44px}
 .timer .time{color:var(--fg);font-weight:900;letter-spacing:-.02em}
-</style></head>
+.hi{font-size:clamp(26px,4.5vw,40px);line-height:1.1;margin:0}.hi2{margin:4px 0 0;font-size:1.35rem;color:var(--ac)}</style></head>
 <body><main id="app"></main>
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgm" style="margin-top:0"></p><input id="dlgi" style="display:none"><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="g" id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
 <input type="file" id="imp" accept=".json,application/json" style="display:none">
@@ -87,7 +87,7 @@ function saveAll(){saveT()}
 function paintSync(){var e=document.getElementById('sync');if(e)e.textContent=SYNC}
 async function logout(){await CLOUD.sb.auth.signOut();location.href='login.html'}
 async function startCloud(sb,user){
-  CLOUD={sb:sb,uid:user.id,email:user.email};SYNC='Loading your data…';paintSync();
+  CLOUD={sb:sb,uid:user.id,email:user.email,first:String((user.user_metadata||{}).full_name||(user.user_metadata||{}).name||'').split(' ')[0]};SYNC='Loading your data…';paintSync();
   var r=await sb.from('study_data').select('name,topics').eq('user_id',user.id).maybeSingle();
   if(r.error){CLOUD=null;SYNC='Could not reach the server ('+r.error.message+'). Saving in this browser only.';render();return}
   if(r.data){NAME=r.data.name||NAME;var cloud=(r.data.topics||[]).map(norm),loc={},add=0;S.topics.forEach(function(t){loc[t.id]=t});
@@ -166,6 +166,19 @@ document.getElementById('imp').onchange=function(){var f=this.files[0];this.valu
       var o=S.topics.find(function(x){return x.id===t.id});if(o){var seen={};o.sessions.forEach(function(x){seen[x.e]=1});t.sessions.forEach(function(x){if(!seen[x.e])o.sessions.push(x)});o.sessions.sort(function(a,b){return a.s-b.s});saveT(o)}else{S.topics.push(t);saveT(t)}n++});
     if(!NAME&&typeof d.name==='string')setName(d.name);render();ask('Imported '+n+' topics.',null,function(){})}).catch(function(e){ask('Import failed: '+e.message,null,function(){})})};
 
+/* ---------- greeting: Gen Z lines by time of day, one picked per visit ---------- */
+var HI={
+ late:[['still up at {t}?? 💀','ok night owl, one session then bed fr'],['3am grind arc 🌙','the world is asleep, you are locked in'],['no thoughts, just studying 🦉','quiet hours hit different']],
+ dawn:[['early bird era 🐣','up before the sun? main character energy'],['rise and grind{n} ☀️','fresh brain, zero notifications. go'],['good morning{n} 🌅','first session before breakfast? iconic']],
+ morn:[['good morning{n}, ready to lock in? 🔒','coffee in, phone face down, let\'s go'],['gm{n} ☕','today\'s a W day, trust'],['morning{n}! it\'s giving productive ✨','one session now = guilt-free scroll later'],['wakey wakey{n} 🌞','your future self is watching. slay']],
+ noon:[['afternoon slump? not today{n} 😤','30 minutes. you got this, no cap'],['lunch done{n}? time to lock in 🍜','post-lunch focus era starts now'],['hey{n}, mid-day check-in 👀','the grind doesn\'t take a lunch break'],['it\'s giving study session 📚','beat the 3pm brain fog bestie']],
+ eve:[['good evening{n} 🌆','golden hour, golden focus'],['evening lock-in{n}? 🔒','one more session and you\'re unstoppable fr'],['the sun\'s setting, your grades aren\'t 📈','keep the streak alive bestie'],['hey{n}, sunset study sesh 🌇','ending the day on a W hits different']],
+ night:[['night mode: on{n} 🌙','one last session before bed? lowkey elite'],['late night lock-in 🔒','lo-fi on, distractions off'],['gn soon{n}, but first… 📖','30 mins then sleep. deal?'],['it\'s giving midnight scholar 🦉','the streak won\'t extend itself']]};
+var GREET=null;
+function greet(){if(GREET)return GREET;var h=new Date().getHours(),k=h<4?'late':h<7?'dawn':h<12?'morn':h<17?'noon':h<21?'eve':'night',l=HI[k],g=l[Math.floor(Math.random()*l.length)],
+  n=CLOUD&&CLOUD.first?', '+CLOUD.first:'',t=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  if(n)GREET=[g[0].replace('{n}',n).replace('{t}',t),g[1]];else GREET=[g[0].replace('{n}','').replace('{t}',t),g[1]];return GREET}
+
 /* ---------- rank ---------- */
 function dayMap(){var m={};S.topics.forEach(function(t){t.sessions.forEach(function(x){var k=key(new Date(x.s));m[k]=(m[k]||0)+1})});return m}
 function streakInfo(m){var d=new Date();d.setHours(0,0,0,0);var today=m[key(d)]||0,s=0,c=new Date(d);if(!today)c.setDate(c.getDate()-1);while(m[key(c)]){s++;c.setDate(c.getDate()-1)}
@@ -228,7 +241,7 @@ function render(){
   if(S.view==='topic'&&!cur())S.view='home';
   if(S.view==='report')h=report();
   else if(S.view==='home'){
-    h+='<div class="row sp"><h1>Your garden 🌱</h1><div class="row"><a class="btn" href="couple.html">👫 Study together</a><a class="btn" href="leaderboard.html">🏆 Ranking</a><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
+    h+='<div class="row sp"><div><h1 class="hi">'+esc(greet()[0])+'</h1><p class="hand hi2">'+esc(greet()[1])+'</p></div><div class="row"><a class="btn" href="couple.html">👫 Study together</a><a class="btn" href="leaderboard.html">🏆 Ranking</a><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
     h+=rankCard();
     h+='<div class="card">'+heat()+'</div>';
     h+='<h2>Add a topic</h2><form class="row" onsubmit="event.preventDefault();addTopic()"><input id="nt" placeholder="What are you studying?" maxlength="80" aria-label="New topic"><button>Add</button></form>';

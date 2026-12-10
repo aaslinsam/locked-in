@@ -97,7 +97,7 @@ const myName=()=>((me.user_metadata&&(me.user_metadata.full_name||me.user_metada
 
 /* ---- lobby: create or join ---- */
 function lobby(){
-  $('#app').innerHTML=`<div class="row sp"><div><h1>Study together 👫</h1><p class="sub">Pair up with one person. You each keep your own calendar and timer, and see each other's progress here.</p></div><a class="link-up" href="app.html">← My garden</a></div>
+  $('#app').innerHTML=`<div class="row sp"><div><h1>Study together 👫</h1><p class="sub">Pair up with one person. You each keep your own calendar and timer, and see each other's progress here.</p></div><a class="link-up" href="app.html">← Dashboard</a></div>
   <div class="lobby">
     <div class="card"><h2>Start a room</h2><p class="sub">You get a code. Send it to your study partner.</p><div class="row" style="margin-top:14px"><button id="mk">Create room</button></div></div>
     <div class="card"><h2>Join a room</h2><p class="sub">Enter the 6-character code your partner sent you.</p><form class="row" id="jf" style="margin-top:14px"><input id="jc" maxlength="6" placeholder="ABC123" aria-label="Room code" autocomplete="off" required><button>Join</button></form></div>
@@ -131,7 +131,7 @@ function dash(){
   const mine=members.find(m=>m.user_id===me.id),partner=members.find(m=>m.user_id!==me.id);
   const draft=$('#say')?$('#say').value:'',focus=document.activeElement&&document.activeElement.id==='say';
   $('#app').innerHTML=`<div class="top"><div><h1>Study together</h1><p class="sub">Room <b>${esc(room)}</b> · ${partner?'connected with '+esc(partner.display_name):'waiting for your partner'}</p></div>
-    <div class="row"><a href="app.html" class="btn">🌱 My garden</a><a href="leaderboard.html" class="btn">🏆 Ranking</a><button class="g" id="cp">Copy code</button><button class="g" id="lv">Leave room</button></div></div>
+    <div class="row"><a href="app.html" class="btn">🔒 Dashboard</a><a href="leaderboard.html" class="btn">🏆 Ranking</a><button class="g" id="cp">Copy code</button><button class="g" id="lv">Leave room</button></div></div>
     ${partner?'':`<div class="card" style="text-align:center;margin-bottom:16px"><p class="sub">Send this code to your study partner. They open Study together and choose Join a room.</p><div class="code">${esc(room)}</div><p class="sub">This page updates by itself when they join.</p></div>`}
     <div class="grid">${person(mine,true)}${partner?person(partner,false):`<section class="card"><p class="empty" style="margin:40px 0">Your partner's progress will show here.</p></section>`}
       <section class="card chat" aria-label="Chat"><h2>Messages</h2><div id="msgs" aria-live="polite"></div>
