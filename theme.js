@@ -8,7 +8,7 @@
   window.SB_MASCOT=MASCOT;
   function icon(b){var l=root.dataset.theme==='light';b.innerHTML=l?MOON:SUN;b.setAttribute('aria-label',l?'Switch to dark mode':'Switch to light mode')}
   function mount(){
-    if(!document.querySelector('.sb-hdr'))document.body.insertAdjacentHTML('afterbegin','<header class="sb-hdr"><a class="logo bob" href="index.html" aria-label="Locked In home">'+MASCOT+'</a><b>Locked In</b><button class="sb-theme" type="button"></button></header><a class="sb-feedback" href="https://github.com/aaslinsam/study-tracker/issues" target="_blank" rel="noopener">Feedback</a><div class="sb-toasts" aria-live="polite"></div>');
+    if(!document.querySelector('.sb-hdr'))document.body.insertAdjacentHTML('afterbegin','<header class="sb-hdr"><a class="logo bob" href="index.html" aria-label="Locked In home">'+MASCOT+'</a><b>Locked In</b><button class="sb-theme" type="button"></button></header><a class="sb-feedback" href="https://github.com/aaslinsam/locked-in/issues" target="_blank" rel="noopener">Feedback</a><div class="sb-toasts" aria-live="polite"></div>');
     var b=document.querySelector('.sb-theme');icon(b);
     b.onclick=function(){if(root.dataset.theme==='light')delete root.dataset.theme;else root.dataset.theme='light';try{localStorage.setItem('sb-theme',root.dataset.theme||'dark')}catch(e){}icon(b)};
     var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12}):null;

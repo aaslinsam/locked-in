@@ -3,8 +3,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 
-class StudyTracker {
-    const string Url = "https://aaslinsam.github.io/study-tracker/app.html";
+class LockedIn {
+    const string Url = "https://aaslinsam.github.io/locked-in/app.html";
     [STAThread]
     static void Main() {
         string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);

@@ -159,7 +159,7 @@ function wipeAll(){ask('Delete all topics, sessions and notes'+(CLOUD?' from thi
 /* ---------- backup ---------- */
 function saveFile(name,text,type){
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
-function exportJSON(){saveFile('study-tracker-backup-'+key(new Date())+'.json',JSON.stringify({v:1,name:NAME,topics:S.topics},null,1),'application/json')}
+function exportJSON(){saveFile('locked-in-backup-'+key(new Date())+'.json',JSON.stringify({v:1,name:NAME,topics:S.topics},null,1),'application/json')}
 function exportCSV(){var L=['topic,date,from,to,focused_min,span_min'];S.topics.forEach(function(t){t.sessions.forEach(function(x){L.push(['"'+t.name.replace(/"/g,'""')+'"',dt(x.s),tm(x.s),tm(x.e),30,Math.round((x.e-x.s)/60000)].join(','))})});saveFile('study-log-'+key(new Date())+'.csv',L.join('\n'),'text/csv')}
 document.getElementById('imp').onchange=function(){var f=this.files[0];this.value='';if(!f)return;f.text().then(function(txt){var d=JSON.parse(txt),n=0;if(!d||!Array.isArray(d.topics))throw new Error('not a Locked In backup');
     d.topics.forEach(function(t){if(!t||typeof t.id!=='number'||typeof t.name!=='string')return;t=norm({id:t.id,name:t.name.slice(0,80),link:String(t.link||''),note:String(t.note||''),sessions:(t.sessions||[]).filter(function(x){return x&&typeof x.s==='number'&&typeof x.e==='number'}).map(function(x){return{s:x.s,e:x.e}})});
