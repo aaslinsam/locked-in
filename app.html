@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+/* VOICE: calm study desk, one grumpy character
+   IDEA: a paper study planner with a stern tutor's face in the corner
+   PICTURE: the timer when studying; the angry face on the home screen
+   COLOUR and TYPE: existing green/rust on warm paper, system sans
+   LAYOUT: one 680px column, stacked cards */
+:root{color-scheme:light;--bg:#f6f5f1;--fg:#1d1d1b;--mut:#6b6a64;--card:#fff;--bd:#e2e0d8;--ac:#2f7d5b;--bk:#b4572f;--red:#c8321e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16171a;--fg:#ecebe6;--mut:#9a9890;--card:#202226;--bd:#33353a;--ac:#5cc496;--bk:#e58a5e;--red:#ff6a52}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16171a;--fg:#ecebe6;--mut:#9a9890;--card:#202226;--bd:#33353a;--ac:#5cc496;--bk:#e58a5e;--red:#ff6a52}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;overflow-x:clip}
+main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:26px 0 10px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+input,textarea,select{flex:1;width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg)}
+select{width:auto;flex:none}
+textarea{min-height:90px;resize:vertical;margin-top:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--ac);color:#fff;font-weight:600;white-space:nowrap}
+button.g{background:transparent;color:var(--fg);border:1px solid var(--bd)}
+button.d{background:var(--red)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.topic{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left;color:var(--fg);font-weight:400;background:var(--card);border:1px solid var(--bd)}
+.topic b{display:block}.topic span{color:var(--mut);font-size:.85rem}
+.pill{background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:2px 10px;font-size:.85rem;color:var(--fg)!important}
+.timer{text-align:center;padding:26px 16px}
+.mode{font-weight:700;font-size:.95rem}
+.time{font-size:clamp(3rem,14vw,4.2rem);font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
+.bar{height:8px;background:var(--bg);border-radius:9px;overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:.8rem}
+.empty{color:var(--mut);text-align:center;padding:14px}
+.back{margin-bottom:14px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);font-size:.88rem;margin-top:10px}.stats b{color:var(--fg)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.cal .wd{text-align:center;color:var(--mut);font-size:.75rem;font-weight:600}
+.cal .day{min-height:54px;border:1px solid var(--bd);border-radius:8px;padding:4px 6px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);font-size:.85rem}
+.cal .day em{font-style:normal;font-size:.75rem;font-weight:700;align-self:flex-end}
+.cal .l1{background:color-mix(in srgb,var(--ac) 20%,var(--card))}.cal .l2{background:color-mix(in srgb,var(--ac) 35%,var(--card))}
+.cal .l3{background:color-mix(in srgb,var(--ac) 50%,var(--card))}.cal .l4{background:color-mix(in srgb,var(--ac) 65%,var(--card))}
+.cal .tdy{outline:2px solid var(--ac)}.cal .sel{border-color:var(--fg)}
+.dl{margin-top:12px;border-top:1px solid var(--bd);padding-top:10px;font-size:.9rem}
+.anger{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:12px}
+.anger svg{width:110px;height:110px;display:block}
+.anger .lv{font-size:1.25rem;font-weight:700;margin:0}
+.meter{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--ac),#e0b23a,var(--red));position:relative;margin:8px 0}
+.meter i{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--fg);transform:translateX(-2px);transition:left .6s}
+@media(prefers-reduced-motion:reduce){.meter i,.bar i{transition:none}.shake{animation:none!important}}
+.shake{animation:sh .4s infinite}@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.sync{font-size:.82rem;color:var(--mut);margin:0 0 12px}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+#dlg .card{max-width:400px;width:100%}
+a{color:var(--ac);font-weight:600}
+.meta{color:var(--mut);font-size:.9rem;margin:0 0 4px}
+@media(max-width:600px){.anger{grid-template-columns:80px minmax(0,1fr)}.anger svg{width:80px;height:80px}}
+@media print{:root:root:root{--bg:#fff;--fg:#000;--card:#fff;--bd:#999;--mut:#333}.noprint{display:none!important}.card{border:0;padding:0}}
+</style></head>
+<body><main id="app"></main>
+<div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgm" style="margin-top:0"></p><input id="dlgi" style="display:none"><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="g" id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
+<input type="file" id="imp" accept=".json,application/json" style="display:none">
+<script>
+var S={topics:[],cur:null,view:'home',mode:'study',rem:1800,run:false,end:0,began:null,range:30,cal:null,sel:null,pend:[],ringN:[],ring:false},
+KEY='study-tracker-v1',NK='study-tracker-name',RK='study-tracker-run',AC=null,NAME='',CLOUD=null,SYNC='This browser only';
+function loadLocal(uid){KEY+=':'+uid;NK+=':'+uid;RK+=':'+uid;// per-user cache so two accounts on one browser never mix
+  try{var r=localStorage.getItem(KEY);if(r)S.topics=JSON.parse(r)||[];NAME=localStorage.getItem(NK)||''}catch(e){}S.topics.forEach(norm)}
+function norm(t){t.link=t.link||'';t.note=t.note||'';t.sessions=(t.sessions||[]).map(function(x){return typeof x==='number'?{s:x-1800000,e:x}:x});return t}
+
+/* ---------- storage: one Supabase row per user (RLS-protected), localStorage as offline cache ---------- */
+// shortcut: whole topic list is saved as one row, last device to save wins; upgrade to a row per session if two devices are used at the same time
+var ST=null,BUSY=false,AGAIN=false;
+function push(){if(!CLOUD)return;if(BUSY){AGAIN=true;return}BUSY=true;
+  CLOUD.sb.from('study_data').upsert({user_id:CLOUD.uid,name:NAME,topics:S.topics,updated_at:new Date().toISOString()}).then(function(r){BUSY=false;
+    if(r.error){SYNC='Cloud save failed: '+r.error.message+' (kept in this browser)';paintSync()}else if(SYNC.indexOf('failed')>0){SYNC='Saved to your account';paintSync()}
+    if(AGAIN){AGAIN=false;push()}})}
+function put(){clearTimeout(ST);ST=setTimeout(push,800)}
+function saveT(){try{localStorage.setItem(KEY,JSON.stringify(S.topics))}catch(e){}put()}
+function saveAll(){saveT()}
+function paintSync(){var e=document.getElementById('sync');if(e)e.textContent=SYNC}
+async function logout(){await CLOUD.sb.auth.signOut();location.href='login.html'}
+async function startCloud(sb,user){
+  CLOUD={sb:sb,uid:user.id,email:user.email};SYNC='Loading your data…';paintSync();
+  var r=await sb.from('study_data').select('name,topics').eq('user_id',user.id).maybeSingle();
+  if(r.error){CLOUD=null;SYNC='Could not reach the server ('+r.error.message+'). Saving in this browser only.';render();return}
+  if(r.data){NAME=r.data.name||NAME;var cloud=(r.data.topics||[]).map(norm),loc={},add=0;S.topics.forEach(function(t){loc[t.id]=t});
+    cloud.forEach(function(t){var l=loc[t.id];delete loc[t.id];if(!l)return;var seen={};t.sessions.forEach(function(x){seen[x.e]=1});// keep sessions this browser recorded while offline
+      l.sessions.forEach(function(x){if(!seen[x.e]){t.sessions.push(x);add++}});t.sessions.sort(function(a,b){return a.s-b.s})});
+    var extra=Object.keys(loc).map(function(k){return loc[k]});S.topics=cloud.concat(extra);try{localStorage.setItem(KEY,JSON.stringify(S.topics))}catch(e){}if(add||extra.length)push()}
+  else if(S.topics.length)push();// first sign-in: upload what this browser had
+  SYNC='Signed in as '+(user.email||'you')+' · saved to your account';render()}
+
+/* ---------- small helpers ---------- */
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
+function ea(s){return esc(s).replace(/"/g,'&quot;')}
+function fmt(t){var m=Math.floor(t/60),s=t%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+function hm(n){return Math.floor(n/60)+'h '+(n%60)+'m'}
+function dt(t){return new Date(t).toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'})}
+function tm(t){return new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function key(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function cur(){return S.topics.find(function(x){return x.id===S.cur})}
+function extra(x){var p=Math.round((x.e-x.s)/60000)-30;return p>0?' (+'+p+' min paused)':''}
+// in-page dialog: confirm() and prompt() are blocked inside hosted artifacts
+function ask(msg,val,fn){var D=document.getElementById('dlg'),I=document.getElementById('dlgi');document.getElementById('dlgm').textContent=msg;I.style.display=val===null?'none':'block';I.value=val||'';D.style.display='flex';(val===null?document.getElementById('dlgy'):I).focus();
+  document.getElementById('dlgy').onclick=function(){D.style.display='none';fn(I.value)};document.getElementById('dlgn').onclick=function(){D.style.display='none'}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('dlg').style.display='none';if(e.key==='Enter'&&document.activeElement.id==='dlgi')document.getElementById('dlgy').click()});
+
+/* ---------- timer + alarm ---------- */
+function ctx(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+var RT=null;
+function sched(delay,kind){var c=ctx();if(!c)return;var f=kind==='study'?880:587,t0=c.currentTime+Math.max(0,delay);for(var i=0;i<16;i++){var o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(c.destination);o.start(t0+i*.5);o.stop(t0+i*.5+.25);S.pend.push(o)}}
+function killN(a){a.forEach(function(o){try{o.stop()}catch(e){}})}
+function cancelPend(){killN(S.pend);S.pend=[]}
+function ring(){S.ring=true;try{navigator.vibrate&&navigator.vibrate([500,200,500,200,500])}catch(e){}clearTimeout(RT);RT=setTimeout(stopRing,9000)}
+function stopRing(){clearTimeout(RT);S.ring=false;killN(S.ringN);S.ringN=[];try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}render()}
+function total(){return S.mode==='study'?1800:600}
+function saveRun(){try{if(S.cur&&(S.run||S.rem<total()||S.mode==='break'))localStorage.setItem(RK,JSON.stringify({cur:S.cur,mode:S.mode,rem:S.rem,run:S.run,end:S.end,began:S.began}));else localStorage.removeItem(RK)}catch(e){}}
+function addTopic(){var i=document.getElementById('nt'),n=i.value.trim();if(!n)return;var t={id:Date.now(),name:n,link:'',note:'',sessions:[]};S.topics.push(t);saveT(t);i.value='';render()}
+function openTopic(id){S.cur=id;S.view='topic';S.mode='study';S.rem=1800;S.run=false;S.began=null;render()}
+function leave(v){cancelPend();if(S.ring)stopRing();S.run=false;S.began=null;S.cur=null;S.mode='study';S.rem=1800;S.view=v;saveRun();render()}
+function go(v){if(S.run)ask('The timer is running. Leave and reset it?',null,function(){leave(v)});else leave(v)}
+function toggle(){ctx();if(S.ring)stopRing();if(S.run){S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));S.run=false;cancelPend()}else{if(S.mode==='study'&&S.began===null)S.began=Date.now();S.end=Date.now()+S.rem*1000;S.run=true;sched(S.rem,S.mode);askNotif()}saveRun();render()}
+function reset(){cancelPend();if(S.ring)stopRing();S.run=false;S.mode='study';S.rem=1800;S.began=null;saveRun();render()}
+function done(){var t=cur();if(!t){leave('home');return}var late=Date.now()-S.end>5000;
+  if(!late){notify(S.mode==='study'?'30 minutes complete':'Break is over',S.mode==='study'?'Well done on '+t.name+'. Take your 10-minute break.':'Time to start the next session of '+t.name+'.');
+    if(!S.pend.length||!AC||AC.state!=='running'){cancelPend();sched(0,S.mode)}S.ringN=S.pend;S.pend=[];ring()}
+  if(S.mode==='study'){var e=S.end;t.sessions.push({s:S.began||e-1800000,e:e});S.began=null;saveT(t);S.mode='break';S.rem=600;S.end=e+600000;S.run=S.end>Date.now();if(S.run)sched((S.end-Date.now())/1000,'break');else{S.mode='study';S.rem=1800}}
+  else{S.mode='study';S.rem=1800;S.run=false}
+  saveRun();render()}
+function tick(){if(!S.run)return;S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));if(S.rem<=0){done();return}paint()}
+function paint(){var a=document.getElementById('tm'),b=document.getElementById('pb');document.title=(S.run?fmt(S.rem)+' · ':'')+'Study Tracker';if(!a)return;a.textContent=fmt(S.rem);b.style.width=(100*(total()-S.rem)/total())+'%'}
+setInterval(tick,250);
+try{var TW=new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},500)'],{type:'text/javascript'})));TW.onmessage=tick}catch(e){}
+function testAlert(){ctx();killN(S.ringN);S.ringN=[];var a=S.pend;S.pend=[];sched(0,'study');S.ringN=S.pend;S.pend=a;setTimeout(function(){killN(S.ringN);S.ringN=[]},2500);notify('Test notification','If you can hear the beep and see this, alerts are working.')}
+function askNotif(){try{if(!('Notification' in window)||Notification.permission!=='default')return;var p=Notification.requestPermission(function(){render()});if(p&&p.then)p.then(function(){render()})}catch(e){}}
+function notify(t,b){try{if(!('Notification' in window)||Notification.permission!=='granted')return;var n=new Notification(t,{body:b,tag:'study',requireInteraction:true});n.onclick=function(){window.focus();n.close()}}catch(e){}}
+function nl(){var p='<p class="sub" style="margin:12px 0 0">',q;try{q='Notification' in window?Notification.permission:'none'}catch(e){q='none'}
+  if(q==='granted')return p+'Notifications are on.</p><button class="g" onclick="testAlert()">Test sound and notification</button>';
+  if(q==='default')return '<div style="margin-top:12px"><button class="g" onclick="askNotif()">Enable notifications</button> <button class="g" onclick="testAlert()">Test sound</button></div>';
+  return p+'Desktop notifications are not available here. The alarm still beeps.</p><button class="g" onclick="testAlert()">Test sound</button>'}
+
+/* ---------- topic edits ---------- */
+function setLink(v){var t=cur();t.link=v.trim();saveT(t);document.getElementById('lk').innerHTML=lk()}
+var NT=null;function setNote(v){var t=cur();t.note=v;clearTimeout(NT);NT=setTimeout(function(){saveT(t)},600)}
+function setName(v){NAME=v;try{localStorage.setItem(NK,v)}catch(e){}put();var n=document.getElementById('nm');if(n)n.textContent=v||'—'}
+function okLink(l){return /^(obsidian|https?):\/\//i.test(l)}
+function lk(){var t=cur();return okLink(t.link)?'<a href="'+ea(t.link)+'" target="_blank" rel="noopener">Open note ↗</a>':(t.link?'<span class="sub">Link should start with obsidian:// or https://</span>':'')}
+function renameTopic(){var t=cur();ask('Rename topic',t.name,function(v){v=v.trim().slice(0,80);if(!v)return;t.name=v;saveT(t);render()})}
+function delTopic(){var t=cur();ask('Delete "'+t.name+'" and its '+t.sessions.length+' sessions? This cannot be undone.',null,function(){S.topics=S.topics.filter(function(x){return x!==t});saveT();leave('home')})}
+function wipeAll(){ask('Delete all topics, sessions and notes'+(CLOUD?' from this browser and your account':'')+'? This cannot be undone.',null,function(){S.topics=[];NAME='';put();try{localStorage.removeItem(KEY);localStorage.removeItem(NK);localStorage.removeItem(RK)}catch(e){}S.cal=null;S.sel=null;render()})}
+
+/* ---------- backup ---------- */
+function saveFile(name,text,type){
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function exportJSON(){saveFile('study-tracker-backup-'+key(new Date())+'.json',JSON.stringify({v:1,name:NAME,topics:S.topics},null,1),'application/json')}
+function exportCSV(){var L=['topic,date,from,to,focused_min,span_min'];S.topics.forEach(function(t){t.sessions.forEach(function(x){L.push(['"'+t.name.replace(/"/g,'""')+'"',dt(x.s),tm(x.s),tm(x.e),30,Math.round((x.e-x.s)/60000)].join(','))})});saveFile('study-log-'+key(new Date())+'.csv',L.join('\n'),'text/csv')}
+document.getElementById('imp').onchange=function(){var f=this.files[0];this.value='';if(!f)return;f.text().then(function(txt){var d=JSON.parse(txt),n=0;if(!d||!Array.isArray(d.topics))throw new Error('not a Study Tracker backup');
+    d.topics.forEach(function(t){if(!t||typeof t.id!=='number'||typeof t.name!=='string')return;t=norm({id:t.id,name:t.name.slice(0,80),link:String(t.link||''),note:String(t.note||''),sessions:(t.sessions||[]).filter(function(x){return x&&typeof x.s==='number'&&typeof x.e==='number'}).map(function(x){return{s:x.s,e:x.e}})});
+      var o=S.topics.find(function(x){return x.id===t.id});if(o){var seen={};o.sessions.forEach(function(x){seen[x.e]=1});t.sessions.forEach(function(x){if(!seen[x.e])o.sessions.push(x)});o.sessions.sort(function(a,b){return a.s-b.s});saveT(o)}else{S.topics.push(t);saveT(t)}n++});
+    if(!NAME&&typeof d.name==='string')setName(d.name);render();ask('Imported '+n+' topics.',null,function(){})}).catch(function(e){ask('Import failed: '+e.message,null,function(){})})};
+
+/* ---------- angry meter ---------- */
+function dayMap(){var m={};S.topics.forEach(function(t){t.sessions.forEach(function(x){var k=key(new Date(x.s));m[k]=(m[k]||0)+1})});return m}
+function streakInfo(m){var d=new Date();d.setHours(0,0,0,0);var today=m[key(d)]||0,s=0,c=new Date(d);if(!today)c.setDate(c.getDate()-1);while(m[key(c)]){s++;c.setDate(c.getDate()-1)}
+  var miss=0;if(!today){var b=new Date(d);while(!m[key(b)]&&miss<30){miss++;b.setDate(b.getDate()-1)}if(miss>=30&&!Object.keys(m).length)miss=0}
+  return{today:today,streak:s,miss:miss}}// miss = days since you last studied (1 = yesterday was your last day)
+function angerOf(i,any){
+  if(!any)return 10;// brand new: mildly suspicious
+  if(i.today)return Math.max(0,40-i.today*10);// each session today calms it, 4 sessions = 0
+  if(i.miss===1)return 45+Math.min(25,i.streak*3);// streak at risk: the longer the streak, the angrier
+  return Math.min(100,60+(i.miss-2)*15)}// streak broken: +15 every extra day
+// self-check
+(function(){var a=angerOf;console.assert(a({today:4},1)===0&&a({today:1},1)===30&&a({today:0,miss:1,streak:2},1)===51&&a({today:0,miss:1,streak:20},1)===70&&a({today:0,miss:2},1)===60&&a({today:0,miss:9},1)===100,'anger self-check')})();
+function face(a){var c=a<35?'var(--ac)':a<70?'#e0b23a':'var(--red)',br=a/100*22,mo=a<35?14-a/3:a<70?0:-(a-60)/3,red=a>=70?'<circle cx="50" cy="50" r="46" fill="var(--red)" opacity="'+((a-60)/100)+'"/>':'';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"'+(a>=90?' class="shake"':'')+'><circle cx="50" cy="50" r="46" fill="'+c+'"/>'+red+'<circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="3"/>'+
+  '<path d="M22 '+(32+br/2)+' L42 '+(32+br)+'" stroke="#1d1d1b" stroke-width="5" stroke-linecap="round"/><path d="M78 '+(32+br/2)+' L58 '+(32+br)+'" stroke="#1d1d1b" stroke-width="5" stroke-linecap="round"/>'+
+  '<circle cx="35" cy="'+(46+br/3)+'" r="5" fill="#1d1d1b"/><circle cx="65" cy="'+(46+br/3)+'" r="5" fill="#1d1d1b"/>'+
+  '<path d="M30 70 Q50 '+(70+mo*1.6)+' 70 70" stroke="#1d1d1b" stroke-width="5" fill="none" stroke-linecap="round"/></svg>'}
+function angerCard(){var m=dayMap(),i=streakInfo(m),any=Object.keys(m).length>0,a=angerOf(i,any),
+  lv=a<15?'Calm':a<35?'Content':a<55?'Watching you':a<70?'Annoyed':a<90?'Angry':'Furious',
+  msg=!any?'No sessions yet. Start one and I\'ll calm down.':i.today?(i.today>=4?'Four or more sessions today. I have nothing to complain about.':i.today+' session'+(i.today>1?'s':'')+' today. '+(4-i.today)+' more and I\'m fully calm.'):
+    i.miss===1?'Nothing yet today. Your '+i.streak+'-day streak ends at midnight.':'You haven\'t studied for '+(i.miss-1)+' day'+(i.miss>2?'s':'')+'. Every day you skip makes it worse.';
+  return '<div class="card anger"><div role="img" aria-label="Angry meter face: '+lv+'">'+face(a)+'</div><div><p class="lv">'+lv+'</p><div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+a+'" aria-label="Anger"><i style="left:'+a+'%"></i></div><div class="sub" style="margin:0">'+esc(msg)+'</div></div></div>'}
+
+/* ---------- views ---------- */
+function setRange(v){S.range=+v;render()}
+function calNav(d){var c=S.cal,nd=new Date(c.y,c.m+d,1);S.cal={y:nd.getFullYear(),m:nd.getMonth()};S.sel=null;render()}
+function selDay(k){S.sel=S.sel===k?null:k;render()}
+function heat(){
+  var m=dayMap(),n=0;S.topics.forEach(function(t){n+=t.sessions.length});
+  var now=new Date();now.setHours(0,0,0,0);if(!S.cal)S.cal={y:now.getFullYear(),m:now.getMonth()};
+  var y=S.cal.y,mo=S.cal.m,first=new Date(y,mo,1),dim=new Date(y,mo+1,0).getDate(),mc=0;
+  var h='<div class="row sp"><button class="g" onclick="calNav(-1)" aria-label="Previous month">‹</button><b>'+first.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</b><button class="g" onclick="calNav(1)" aria-label="Next month">›</button></div><div class="cal">';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
+  for(var i=0;i<first.getDay();i++)h+='<div></div>';
+  for(var d=1;d<=dim;d++){var dd=new Date(y,mo,d),k=key(dd),c=m[k]||0;mc+=c;var l=c===0?0:c<3?1:c<5?2:c<7?3:4;
+    h+='<div class="day l'+l+(dd.getTime()===now.getTime()?' tdy':'')+(S.sel===k?' sel':'')+'" role="button" tabindex="0" onclick="selDay(\''+k+'\')"><span>'+d+'</span>'+(c?'<em>'+c+'</em>':'')+'</div>'}
+  h+='</div>';
+  var si=streakInfo(m);
+  h+='<div class="stats"><span><b>'+mc+'</b> this month</span><span><b>'+n+'</b> total</span><span><b>'+Object.keys(m).length+'</b> active days</span><span><b>'+si.streak+'</b> day streak</span></div>';
+  if(S.sel){var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(key(new Date(x.s))===S.sel)rows.push({t:t.name,s:x.s,e:x.e})})});rows.sort(function(a,b){return a.s-b.s});
+    var p=S.sel.split('-'),ld=new Date(+p[0],p[1]-1,+p[2]);
+    h+='<div class="dl"><b>'+dt(ld.getTime())+'</b>';
+    if(!rows.length)h+='<div class="sub" style="margin:4px 0 0">No sessions this day.</div>';
+    rows.forEach(function(r){h+='<div>'+tm(r.s)+' – '+tm(r.e)+' · '+esc(r.t)+' · 30 min'+extra(r)+'</div>'});
+    h+='</div>'}
+  return h}
+function report(){
+  var cut=0;if(S.range){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-S.range+1);cut=d.getTime()}
+  var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.s>=cut)rows.push({t:t.name,s:x.s,e:x.e})})});
+  rows.sort(function(a,b){return a.s-b.s});
+  var days={},order=[];rows.forEach(function(r){var k=key(new Date(r.s));if(!days[k]){days[k]={s:r.s,e:r.e,n:0};order.push(k)}var D=days[k];D.n++;D.e=Math.max(D.e,r.e)});
+  var h='<div class="row sp noprint back"><button class="g" onclick="go(\'home\')">← Back</button><div class="row">'+(window.top===window?'<button onclick="window.print()">Print / Save PDF</button>':'')+'<button class="g" onclick="exportCSV()">Download CSV</button></div></div>';
+  h+='<h1>Study log</h1><p class="meta">Name: <span id="nm">'+esc(NAME||'—')+'</span></p><p class="meta">Period: '+(S.range?'last '+S.range+' days':'all time')+' · Generated: '+dt(Date.now())+' '+tm(Date.now())+'</p>';
+  h+='<p class="meta">Each session is 30 minutes of focused study. From is when the timer was first started, To is when the 30 minutes completed; pauses are shown separately.</p>';
+  h+='<div class="row noprint" style="margin:12px 0"><input placeholder="Your name (shown on report)" value="'+ea(NAME)+'" oninput="setName(this.value)" aria-label="Your name"><select onchange="setRange(this.value)" aria-label="Period"><option value="7"'+(S.range==7?' selected':'')+'>7 days</option><option value="30"'+(S.range==30?' selected':'')+'>30 days</option><option value="90"'+(S.range==90?' selected':'')+'>90 days</option><option value="0"'+(!S.range?' selected':'')+'>All time</option></select></div>';
+  h+='<h2>Daily summary</h2><div class="card wrap">';
+  if(!rows.length)h+='<div class="empty">No sessions in this period.</div>';
+  else{h+='<table><tr><th>Date</th><th>First from</th><th>Last to</th><th>Sessions</th><th>Study time</th></tr>';
+    order.forEach(function(k){var D=days[k];h+='<tr><td>'+dt(D.s)+'</td><td>'+tm(D.s)+'</td><td>'+tm(D.e)+'</td><td>'+D.n+'</td><td>'+hm(D.n*30)+'</td></tr>'});
+    h+='<tr><td colspan="3"><b>Total · '+order.length+' days</b></td><td><b>'+rows.length+'</b></td><td><b>'+hm(rows.length*30)+'</b></td></tr></table>'}
+  h+='</div><h2>Every session</h2><div class="card wrap">';
+  if(rows.length){h+='<table><tr><th>#</th><th>Date</th><th>From</th><th>To</th><th>Topic</th><th>Focused</th></tr>';
+    rows.forEach(function(r,i){h+='<tr><td>'+(i+1)+'</td><td>'+dt(r.s)+'</td><td>'+tm(r.s)+'</td><td>'+tm(r.e)+'</td><td>'+esc(r.t)+'</td><td>30 min'+extra(r)+'</td></tr>'});h+='</table>'}
+  else h+='<div class="empty">Nothing to show.</div>';
+  return h+'</div>'}
+function render(){
+  var ae=document.activeElement,fid=ae&&ae.id,fs=null;try{fs=ae.selectionStart}catch(e){}// keep the cursor where it was when the page redraws
+  var h='';
+  if(S.view==='topic'&&!cur())S.view='home';
+  if(S.view==='report')h=report();
+  else if(S.view==='home'){
+    h+='<div class="row sp"><h1>Study Tracker</h1><div class="row"><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
+    h+=angerCard();
+    h+='<div class="card">'+heat()+'</div>';
+    h+='<h2>Add a topic</h2><form class="row" onsubmit="event.preventDefault();addTopic()"><input id="nt" placeholder="What are you studying?" maxlength="80" aria-label="New topic"><button>Add</button></form>';
+    h+='<h2>Topics</h2>';
+    if(!S.topics.length)h+='<div class="card empty">No topics yet. Add your first one above.</div>';
+    S.topics.forEach(function(t){h+='<button class="card topic" onclick="openTopic('+t.id+')"><div><b>'+esc(t.name)+'</b><span>Tap to start a session</span></div><span class="pill">'+t.sessions.length+' sessions</span></button>'});
+    if(S.topics.length){
+      h+='<h2>Summary</h2><div class="card wrap"><table><tr><th>Topic</th><th>Sessions</th><th>Total time</th></tr>';
+      var ts=0;S.topics.forEach(function(t){var n=t.sessions.length;ts+=n;h+='<tr><td>'+esc(t.name)+'</td><td>'+n+'</td><td>'+hm(n*30)+'</td></tr>'});
+      h+='<tr><td><b>Total</b></td><td><b>'+ts+'</b></td><td><b>'+hm(ts*30)+'</b></td></tr></table></div>'}
+    h+='<h2>Backup</h2><div class="card"><p class="sub" style="margin-top:0">Download a backup file now and then. You can import it on any device or browser.</p><div class="row"><button class="g" onclick="exportJSON()">Export backup</button><button class="g" onclick="document.getElementById(\'imp\').click()">Import backup</button>'+(S.topics.length?'<button class="g" onclick="wipeAll()">Delete all data</button>':'')+'</div></div>';
+  }else{
+    var t=cur(),isS=S.mode==='study';
+    h+='<div class="row sp back"><button class="g" onclick="go(\'home\')">← All topics</button><div class="row"><button class="g" onclick="renameTopic()">Rename</button><button class="g" onclick="delTopic()">Delete</button></div></div><h1>'+esc(t.name)+'</h1><p class="sub">30 min study, then 10 min break. <a href="https://www.youtube.com/watch?v=WPni755-Krg" target="_blank" rel="noopener">Study audio ↗</a></p>';
+    if(S.ring)h+='<div class="card row sp" style="border-color:var(--bk);margin-bottom:12px"><b>'+(S.mode==='break'?'30 minutes done! Break time.':'Break over. Ready for the next session.')+'</b><button onclick="stopRing()">Stop alarm</button></div>';
+    h+='<div class="card timer"><div class="mode" style="color:var(--'+(isS?'ac':'bk')+')">'+(isS?'Study':'Break')+'</div><div class="time" id="tm" role="timer"></div><div class="bar"><i id="pb"></i></div>';
+    h+='<div class="btns"><button onclick="toggle()">'+(S.run?'Pause':(S.rem<total()?'Resume':'Start '+(isS?'session':'break')))+'</button><button class="g" onclick="reset()">Reset</button></div>'+nl()+'</div>';
+    h+='<h2>Notes</h2><div class="card"><input id="lnk" placeholder="Obsidian or web link (obsidian://open?vault=…)" value="'+ea(t.link)+'" oninput="setLink(this.value)" aria-label="Note link"><div id="lk" style="margin-top:8px">'+lk()+'</div><textarea id="note" placeholder="Quick notes for this topic…" oninput="setNote(this.value)" aria-label="Notes">'+esc(t.note)+'</textarea></div>';
+    h+='<h2>Completed sessions</h2><div class="card wrap">';
+    if(!t.sessions.length)h+='<div class="empty">No completed sessions yet.</div>';
+    else{h+='<table><tr><th>#</th><th>Date</th><th>From</th><th>To</th><th>Focused</th></tr>';
+      t.sessions.forEach(function(x,i){h+='<tr><td>'+(i+1)+'</td><td>'+dt(x.s)+'</td><td>'+tm(x.s)+'</td><td>'+tm(x.e)+'</td><td>30 min'+extra(x)+'</td></tr>'});
+      h+='<tr><td colspan="4"><b>Total sessions: '+t.sessions.length+'</b></td><td><b>'+hm(t.sessions.length*30)+'</b></td></tr></table>'}
+    h+='</div>'}
+  document.getElementById('app').innerHTML=h;paintSync();paint();
+  var f=fid&&document.getElementById(fid);if(f&&fid!=='dlgi'){f.focus();try{if(fs!=null)f.setSelectionRange(fs,fs)}catch(e){}}}
+(async function boot(){
+  var app=document.getElementById('app');
+  if(!window.supabase||!window.SUPABASE_URL||/YOUR-/.test(SUPABASE_URL)){app.innerHTML='<p class="sub">Sign-in is not set up yet (config.js is missing its Supabase keys).</p>';return}
+  var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),s=(await sb.auth.getSession()).data.session;
+  if(!s){location.replace('login.html');return}
+  sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.replace('login.html')});
+  loadLocal(s.user.id);
+  // restore a timer that was running when the page was closed or reloaded
+  try{var R=JSON.parse(localStorage.getItem(RK)||'null');if(R&&S.topics.some(function(t){return t.id===R.cur})){S.cur=R.cur;S.view='topic';S.mode=R.mode;S.rem=R.rem;S.run=R.run;S.end=R.end;S.began=R.began;if(S.run&&S.end>Date.now())sched((S.end-Date.now())/1000,S.mode)}}catch(e){}
+  render();startCloud(sb,s.user)})();
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('day')){e.preventDefault();e.target.click()}});
+</script></body></html>
