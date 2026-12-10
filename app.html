@@ -270,7 +270,7 @@ function render(){
   var app=document.getElementById('app');
   if(!window.supabase||!window.SUPABASE_URL||/YOUR-/.test(SUPABASE_URL)){app.innerHTML='<p class="sub">Sign-in is not set up yet (config.js is missing its Supabase keys).</p>';return}
   var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),s=(await sb.auth.getSession()).data.session;
-  if(!s){location.replace('login.html');return}
+  if(!s){location.replace('login.html'+location.search+location.hash);return}// pass any sign-in error on so the login page can show it
   sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.replace('login.html')});
   loadLocal(s.user.id);
   // restore a timer that was running when the page was closed or reloaded

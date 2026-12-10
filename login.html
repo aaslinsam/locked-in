@@ -35,6 +35,8 @@ a{color:var(--ac);font-weight:600}.foot{text-align:center;margin:18px 0 0;font-s
   const ready=window.supabase&&window.SUPABASE_URL&&!/YOUR-/.test(SUPABASE_URL);
   const app=new URL('app.html',location.href).href;
   const sb=ready?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+  const p=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1)),err=p.get('error_description')||p.get('error');
+  if(err)msg('Sign-in failed: '+err,true);
   if(!ready)msg('Sign-in is not set up yet: add your Supabase URL and anon key to config.js.',true);
   else sb.auth.getSession().then(r=>{if(r.data.session)location.replace(app)});
   document.getElementById('g').onclick=async e=>{if(!sb)return;e.currentTarget.disabled=true;
