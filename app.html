@@ -239,7 +239,7 @@ function render(){
   if(S.view==='topic'&&!cur())S.view='home';
   if(S.view==='report')h=report();
   else if(S.view==='home'){
-    h+='<div class="row sp"><h1>Study Tracker</h1><div class="row"><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
+    h+='<div class="row sp"><h1>Study Tracker</h1><div class="row"><a class="g" href="couple.html" style="padding:10px 14px;border:1px solid var(--bd);border-radius:10px;text-decoration:none;color:var(--fg);font-weight:600">Study together</a><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
     h+=angerCard();
     h+='<div class="card">'+heat()+'</div>';
     h+='<h2>Add a topic</h2><form class="row" onsubmit="event.preventDefault();addTopic()"><input id="nt" placeholder="What are you studying?" maxlength="80" aria-label="New topic"><button>Add</button></form>';
