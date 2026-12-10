@@ -1,4 +1,4 @@
-// Study Buddy ranks: score = minutes locked in (30 per finished session). 1 is the lowest level of each metal, 3 the highest.
+// Locked In ranks: score = minutes locked in (30 per finished session). 1 is the lowest level of each metal, 3 the highest.
 (function(){
   // [metal, level, hours needed]
   var T=[['Bronze',1,0],['Bronze',2,2],['Bronze',3,5],['Silver',1,10],['Silver',2,20],['Silver',3,35],

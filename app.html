@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Study Buddy</title>
+<title>Locked In</title>
 <script src="theme.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -135,7 +135,7 @@ function done(){var t=cur();if(!t){leave('home');return}var late=Date.now()-S.en
   else{S.mode='study';S.rem=1800;S.run=false}
   saveRun();render()}
 function tick(){if(!S.run)return;S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));if(S.rem<=0){done();return}paint()}
-function paint(){var a=document.getElementById('tm'),b=document.getElementById('pb');document.title=(S.run?fmt(S.rem)+' · ':'')+'Study Buddy';if(!a)return;a.textContent=fmt(S.rem);b.style.width=(100*(total()-S.rem)/total())+'%'}
+function paint(){var a=document.getElementById('tm'),b=document.getElementById('pb');document.title=(S.run?fmt(S.rem)+' · ':'')+'Locked In';if(!a)return;a.textContent=fmt(S.rem);b.style.width=(100*(total()-S.rem)/total())+'%'}
 setInterval(tick,250);
 try{var TW=new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},500)'],{type:'text/javascript'})));TW.onmessage=tick}catch(e){}
 function testAlert(){ctx();killN(S.ringN);S.ringN=[];var a=S.pend;S.pend=[];sched(0,'study');S.ringN=S.pend;S.pend=a;setTimeout(function(){killN(S.ringN);S.ringN=[]},2500);notify('Test notification','If you can hear the beep and see this, alerts are working.')}
@@ -161,7 +161,7 @@ function saveFile(name,text,type){
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function exportJSON(){saveFile('study-tracker-backup-'+key(new Date())+'.json',JSON.stringify({v:1,name:NAME,topics:S.topics},null,1),'application/json')}
 function exportCSV(){var L=['topic,date,from,to,focused_min,span_min'];S.topics.forEach(function(t){t.sessions.forEach(function(x){L.push(['"'+t.name.replace(/"/g,'""')+'"',dt(x.s),tm(x.s),tm(x.e),30,Math.round((x.e-x.s)/60000)].join(','))})});saveFile('study-log-'+key(new Date())+'.csv',L.join('\n'),'text/csv')}
-document.getElementById('imp').onchange=function(){var f=this.files[0];this.value='';if(!f)return;f.text().then(function(txt){var d=JSON.parse(txt),n=0;if(!d||!Array.isArray(d.topics))throw new Error('not a Study Tracker backup');
+document.getElementById('imp').onchange=function(){var f=this.files[0];this.value='';if(!f)return;f.text().then(function(txt){var d=JSON.parse(txt),n=0;if(!d||!Array.isArray(d.topics))throw new Error('not a Locked In backup');
     d.topics.forEach(function(t){if(!t||typeof t.id!=='number'||typeof t.name!=='string')return;t=norm({id:t.id,name:t.name.slice(0,80),link:String(t.link||''),note:String(t.note||''),sessions:(t.sessions||[]).filter(function(x){return x&&typeof x.s==='number'&&typeof x.e==='number'}).map(function(x){return{s:x.s,e:x.e}})});
       var o=S.topics.find(function(x){return x.id===t.id});if(o){var seen={};o.sessions.forEach(function(x){seen[x.e]=1});t.sessions.forEach(function(x){if(!seen[x.e])o.sessions.push(x)});o.sessions.sort(function(a,b){return a.s-b.s});saveT(o)}else{S.topics.push(t);saveT(t)}n++});
     if(!NAME&&typeof d.name==='string')setName(d.name);render();ask('Imported '+n+' topics.',null,function(){})}).catch(function(e){ask('Import failed: '+e.message,null,function(){})})};

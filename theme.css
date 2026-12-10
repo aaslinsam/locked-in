@@ -1,4 +1,4 @@
-/* Study Buddy design system: cosy "grow your garden" look.
+/* Locked In design system: cosy "grow your garden" look.
    Load AFTER a page's own <style> so these tokens win. Dark by default; light via [data-theme=light]. */
 :root{color-scheme:dark;
   --bg:#242933;--card:#2A303C;--fg:#A6ADBA;--mut:rgba(166,173,186,.68);--bd:rgba(166,173,186,.15);--well:#20252E;

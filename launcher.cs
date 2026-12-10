@@ -1,4 +1,4 @@
-// Opens Study Tracker in its own app window (Edge --app). Falls back to the default browser.
+// Opens Locked In in its own app window (Edge --app). Falls back to the default browser.
 using System;
 using System.Diagnostics;
 using System.IO;
