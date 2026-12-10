@@ -2,9 +2,10 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Buddy: study a little, grow a garden</title>
-<meta name="description" content="Study Buddy is a study timer that plants a flower for every 30-minute session. Keep your streak, study with a partner, and don't make your buddy grumpy.">
+<meta name="description" content="Study Buddy is a study timer that plants a flower for every 30-minute session. Keep your streak, study with a partner and climb the world ranking.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
+<script src="rank.js"></script>
 <script src="theme.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
@@ -78,7 +79,7 @@ section{padding:clamp(56px,8vw,96px) 0}
   <section class="hero">
     <div>
       <h1 class="h-hero"><span class="g1">Study a little,</span><span class="g2">grow a garden</span></h1>
-      <p class="sub">Focus for 30 minutes, rest for 10, and plant a flower for every session. Keep your streak, study alongside a friend, and try not to make your buddy grumpy.</p>
+      <p class="sub">Focus for 30 minutes, rest for 10, and plant a flower for every session. Keep your streak, study alongside a friend, and climb from Bronze to Diamond.</p>
       <div class="acts"><a class="cta" href="login.html">Get started</a><a class="link-up" href="login.html">I have an account</a></div>
       <div class="dl"><a class="btn" id="dl" href="https://github.com/aaslinsam/study-tracker/releases/latest/download/StudyTracker.exe"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zm8-1.1L21 3v8.5H11zM3 12.5h7v7L3 18.5zm8 0h10V21l-10-1.4z"/></svg>Download for Windows</a><span class="chip">📱 Mobile app coming soon</span></div>
     </div>
@@ -113,8 +114,8 @@ section{padding:clamp(56px,8vw,96px) 0}
     <div><h2>Every session plants a flower</h2><p>Your calendar is a garden. One session sprouts a 🌱, a few grow a 🌿, a big day blooms into a 🌻. Miss days and the beds stay empty.</p><a class="cta" href="login.html">Grow your garden</a><div><span class="live">Your calendar, streak and full study log</span></div></div>
   </div>
   <div class="feat reveal">
-    <div class="shot"><div class="phone"><div class="screen" style="align-items:center;justify-content:center;text-align:center"><svg viewBox="0 0 100 100" width="120" height="120" class="bob" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#D9B44A"/><path d="M22 39 L42 46M78 39 L58 46" stroke="#242933" stroke-width="5" stroke-linecap="round"/><circle cx="35" cy="51" r="5" fill="#242933"/><circle cx="65" cy="51" r="5" fill="#242933"/><path d="M30 72 Q50 66 70 72" stroke="#242933" stroke-width="5" fill="none" stroke-linecap="round"/></svg><b style="color:var(--fg);font-size:1.2rem">Annoyed</b><span class="mini">Nothing yet today. Your streak ends at midnight.</span></div></div></div>
-    <div><h2>Your buddy notices when you skip</h2><p>The angry meter calms down with every session you finish today, and gets crosser every day you don't. It's a small nudge that works.</p><a class="cta" href="login.html">Meet your buddy</a></div>
+    <div class="shot"><div class="phone"><div class="screen"><p class="mini" style="margin:0;text-align:center"><b>World ranking</b> · sample</p><div id="lbdemo" style="display:grid;gap:8px"></div></div></div></div>
+    <div><h2>Climb from Bronze to Diamond</h2><p>Every hour you lock in moves you up: Bronze 1 to 3, Silver, Gold, then Diamond. Join the world ranking with a nickname and see where you stand.</p><a class="cta" href="login.html">Start climbing</a><div><span class="live">Ranked by real study time</span></div></div>
   </div>
   <div class="feat flip reveal">
     <div class="shot"><div class="phone"><div class="screen"><p class="mini" style="margin:0;text-align:center">Room code</p><div class="code">K7MP3Q</div><div class="bubble them">Done with chapter 4 🎉</div><div class="bubble me">Nice! One more session then lunch?</div><div class="bubble them">Deal 🌻</div></div></div></div>
@@ -162,6 +163,8 @@ section{padding:clamp(56px,8vw,96px) 0}
   draw();
   const G=['🌱','','🌿','🌷','','🌱','🌻','🌿','🌷','🌱','','🌿','🌻','🌷','','🌱','🌿','🌻','🌷','🌱','🌿','','🌱','🌷','🌻','🌿','🌱','🌷'];
   document.getElementById('g2').innerHTML=G.map(e=>`<i>${e}</i>`).join('');
+  const L=[['🥇','Maya',9600],['🥈','Arjun',7350],['🥉','Lena',4620],['4','Kofi',1890]];
+  document.getElementById('lbdemo').innerHTML=L.map(([p,n,m])=>{const t=Rank.tierOf(m);return `<div class="mini" style="display:grid;grid-template-columns:28px 22px 1fr auto;gap:8px;align-items:center"><b>${p}</b>${Rank.badge(t,22)}<span><b>${n}</b><br><span style="font-size:.78rem">${t.name}</span></span><b>${Rank.hours(m)}</b></div>`}).join('');
   document.getElementById('fm').innerHTML=window.SB_MASCOT||'';document.getElementById('flogo').innerHTML=window.SB_MASCOT||'';
 }
 </script>

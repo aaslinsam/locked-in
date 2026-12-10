@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World ranking · Study Buddy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="rank.js"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+main{max-width:760px;margin:0 auto;padding:clamp(28px,5vw,48px) 16px 48px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.02;margin:0 0 8px;font-weight:900}
+h1 span{display:block}.g1{color:var(--ac)}
+.sub{color:var(--mut);margin:0 0 22px}
+.me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:24px;margin-bottom:16px}
+.me .lv{font-size:1.4rem;font-weight:900;margin:0}
+.xp{height:10px;border-radius:9px;background:var(--well);overflow:hidden;margin:8px 0}.xp i{display:block;height:100%;border-radius:9px}
+.join{padding:24px;margin-bottom:16px}.join form{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.join input{flex:1;min-width:180px;min-height:48px;padding:10px 14px}
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 26px}
+.tiers div{background:var(--card);border-radius:16px;padding:14px 8px;text-align:center;font-size:.82rem;color:var(--mut)}
+.tiers b{display:block;font-size:.95rem}
+.list{display:grid;gap:10px}
+.r{display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:14px 18px}
+.r.mine{box-shadow:inset 0 0 0 2px var(--ac)}
+.pos{font-weight:900;font-size:1.15rem;text-align:center;color:var(--fg)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#1F2937}
+.nm{font-weight:800;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--mut);font-size:.8rem}
+.sc{font-weight:900;font-size:1.1rem;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gap{text-align:center;color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:30px}
+.small{font-size:.85rem;color:var(--mut);margin-top:10px}
+.small button{background:none;border:0;padding:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit}
+@media(max-width:560px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.r{grid-template-columns:34px 36px minmax(0,1fr) auto;padding:12px}.av{width:36px;height:36px}}
+</style></head>
+<body><main>
+  <h1><span class="g1">World ranking</span><span>who's locked in?</span></h1>
+  <p class="sub">Ranked by total study time. Every finished 30-minute session counts.</p>
+  <div id="me"></div>
+  <div class="tiers" id="tiers"></div>
+  <div class="list" id="list"><p class="empty">Loading…</p></div>
+  <p class="small"><a class="link-up" href="app.html">← My garden</a></p>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
+let sb,me,mine={min:0,board:null};
+
+// one card per metal, showing the hours each level starts at
+$('#tiers').innerHTML=['Bronze','Silver','Gold','Diamond'].map(m=>{const lv=Rank.tiers.filter(t=>t[0]===m);
+  return `<div>${Rank.badge(Rank.tierOf(lv[0][2]*60),40)}<b style="color:${Rank.colors[m]}">${m}</b>${lv.map(t=>t[1]+': '+t[2]+'h').join(' · ')}</div>`}).join('');
+
+function meCard(){const t=Rank.tierOf(mine.min);
+  let h=`<div class="card me">${Rank.badge(t,84)}<div><p class="lv" style="color:${t.color}">${t.name}</p><div class="xp"><i style="width:${t.pct}%;background:${t.color}"></i></div>
+    <span style="color:var(--mut)">${Rank.hours(mine.min)} locked in${t.next?' · '+Rank.hours(t.next.at-mine.min)+' to '+t.next.name:''}</span></div></div>`;
+  h+=mine.board?`<p class="small" style="margin:-6px 0 18px">You're ranked as <b>${esc(mine.board)}</b>. <button id="rn" type="button">Change name</button> · <button id="lv" type="button">Leave the ranking</button></p>`
+    :`<div class="card join"><b style="color:var(--fg);font-size:1.1rem">Join the world ranking 🏆</b><div style="color:var(--mut)">Pick a nickname. Others will see only the nickname, your rank and your total hours.</div>
+      <form id="jf"><input id="nick" maxlength="24" minlength="2" required placeholder="Nickname" aria-label="Nickname" autocomplete="nickname"><button class="cta">Join</button></form></div>`;
+  $('#me').innerHTML=h;
+  const f=$('#jf');if(f)f.onsubmit=e=>{e.preventDefault();setBoard($('#nick').value.trim(),e.submitter)};
+  const rn=$('#rn');if(rn)rn.onclick=()=>{mine.board=null;meCard();$('#nick').value=mine.prev||'';$('#nick').focus()};
+  const lv=$('#lv');if(lv)lv.onclick=()=>setBoard(null)}
+async function setBoard(name,btn){
+  if(name!==null&&(name.length<2||name.length>24))return toast('Nicknames are 2 to 24 characters.',true);
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>'}
+  const r=await sb.from('study_data').upsert({user_id:me.id,board_name:name},{onConflict:'user_id'});
+  if(r.error){if(btn){btn.disabled=false;btn.textContent='Join'}return toast(r.error.message,true)}
+  mine.prev=name||mine.board;mine.board=name;toast(name?'You\'re on the board as '+name+' 🏆':'You left the ranking.');meCard();list()}
+async function list(){
+  const r=await sb.rpc('leaderboard',{p_limit:100});
+  if(r.error){$('#list').innerHTML='<p class="empty">Ranking unavailable: '+esc(r.error.message)+'</p>';return}
+  if(!r.data.length){$('#list').innerHTML='<p class="empty">Nobody has joined yet. Be the first! 🌱</p>';return}
+  let prev=0;$('#list').innerHTML=r.data.map(x=>{const t=Rank.tierOf(x.minutes),medal=['🥇','🥈','🥉'][x.rank-1],gap=x.rank>prev+1&&prev?'<p class="gap">⋯</p>':'';prev=x.rank;
+    return gap+`<div class="r${x.is_me?' mine':''}"><span class="pos">${medal||x.rank}</span><span class="av" style="background:${t.color}" aria-hidden="true">${esc((x.name||'?').trim().charAt(0).toUpperCase())}</span>
+      <span class="nm">${esc(x.name)}${x.is_me?' (you)':''}<small>${Rank.badge(t,18)}${t.name}</small></span><span class="sc">${Rank.hours(x.minutes)}</span></div>`}).join('')}
+
+(async()=>{
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  const s=(await sb.auth.getSession()).data.session;if(!s){location.replace('login.html');return}
+  me=s.user;
+  const r=await sb.from('study_data').select('topics,board_name').eq('user_id',me.id).maybeSingle();
+  if(r.error){$('#list').innerHTML='<p class="empty">'+esc(r.error.message)+'</p>';return}
+  let n=0;((r.data&&r.data.topics)||[]).forEach(t=>n+=(t.sessions||[]).length);mine={min:n*30,board:r.data&&r.data.board_name};
+  meCard();list()})();
+}
+</script></body></html>
