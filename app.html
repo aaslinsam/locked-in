@@ -269,7 +269,10 @@ function render(){
 (async function boot(){
   var app=document.getElementById('app');
   if(!window.supabase||!window.SUPABASE_URL||/YOUR-/.test(SUPABASE_URL)){app.innerHTML='<p class="sub">Sign-in is not set up yet (config.js is missing its Supabase keys).</p>';return}
-  var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),s=(await sb.auth.getSession()).data.session;
+  var inKeys=[].concat(Array.from(new URLSearchParams(location.hash.slice(1)).keys()),Array.from(new URLSearchParams(location.search).keys()));
+  var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),gs=await sb.auth.getSession(),s=gs.data.session;
+  // TEMP debug: record why sign-in did not stick (key names only, never token values)
+  try{sessionStorage.setItem('st-dbg',JSON.stringify({at:new Date().toLocaleTimeString(),in:inKeys,err:gs.error&&gs.error.message,session:!!s}))}catch(e){}
   if(!s){location.replace('login.html'+location.search+location.hash);return}// pass any sign-in error on so the login page can show it
   sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.replace('login.html')});
   loadLocal(s.user.id);
