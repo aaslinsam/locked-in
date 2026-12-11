@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Locked In</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<script src="social.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+main{max-width:900px;margin:0 auto;padding:clamp(28px,5vw,48px) 16px 48px}
+h1{font-size:clamp(30px,5vw,44px);margin:0 0 6px;font-weight:900}
+.sub{color:var(--mut);margin:0 0 18px}
+.list{display:grid;gap:10px}
+.u{padding:16px 18px}
+.u b{font-size:1.05rem}.u .m{color:var(--mut);font-size:.85rem;margin:4px 0 10px}
+.u .row{gap:8px}.u button{min-height:40px;padding:6px 12px;font-size:.88rem}
+.empty{text-align:center;color:var(--mut);padding:30px}
+</style></head>
+<body><main>
+  <p><a href="app.html">← Home</a></p>
+  <h1>👑 Admin</h1>
+  <p class="sub">Every account, newest first. Emails, notes and study records are never shown here.</p>
+  <input id="q" type="search" placeholder="Filter by name or username" aria-label="Filter by name or username" style="width:100%;margin-bottom:14px">
+  <section id="list" class="list" aria-live="polite"><p class="empty">Loading…</p></section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s),esc=LI.esc;let users=[];
+const ACTS=[['hide_board','Hide from world ranking',u=>u.board_name],['kick_room','Remove from room',u=>u.in_room],
+            ['clear_messages','Clear chat messages',u=>u.messages>0],['reset_name','Reset name',u=>u.username||u.name]];
+function draw(){const q=$('#q').value.trim().toLowerCase(),L=users.filter(u=>!q||(u.name||'').toLowerCase().includes(q)||(u.username||'').includes(q));
+  $('#list').innerHTML=L.length?L.map(u=>`<div class="card u"><b>${esc(u.name||'(no name)')}</b>${u.username?' <span class="chip">@'+esc(u.username)+'</span>':''}${u.god?' <span class="chip">👑 God</span>':''}
+    <div class="m">Joined ${new Date(u.joined).toLocaleDateString()} · last seen ${u.last_seen?new Date(u.last_seen).toLocaleDateString():'never'} · ${u.sessions} sessions · ${u.messages} messages${u.in_room?' · in a room':''}${u.board_name?' · ranking name “'+esc(u.board_name)+'”':''}</div>
+    ${u.god?'':'<div class="row">'+ACTS.filter(a=>a[2](u)).map(a=>`<button class="g" data-u="${u.user_id}" data-a="${a[0]}">${a[1]}</button>`).join('')+'</div>'}</div>`).join(''):'<p class="empty">No accounts match.</p>'}
+async function load(){try{users=await LI.rpc('admin_users');draw()}catch(e){$('#list').innerHTML='<p class="empty">'+esc(e.message)+'</p>'}}
+$('#q').oninput=draw;
+$('#list').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+  const u=users.find(x=>x.user_id===b.dataset.u),label=b.textContent;
+  if(!confirm(label+': '+(u.name||'this account')+'?'))return;
+  b.disabled=true;try{await LI.rpc('admin_act',{p_user:u.user_id,p_action:b.dataset.a});toast(label+' ✓');await load()}catch(err){toast(err.message,true);b.disabled=false}};
+(async()=>{await LI.requireUser();load()})();
+}
+</script>
+</body></html>

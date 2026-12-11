@@ -237,11 +237,11 @@ function streakInfo(m){var d=new Date();d.setHours(0,0,0,0);var today=m[key(d)]|
   var miss=0;if(!today){var b=new Date(d);while(!m[key(b)]&&miss<30){miss++;b.setDate(b.getDate()-1)}if(miss>=30&&!Object.keys(m).length)miss=0}
   return{today:today,streak:s,miss:miss}}// miss = days since you last studied (1 = yesterday was your last day)
 var LASTTIER=-1;
-function rankCard(){var n=0;S.topics.forEach(function(t){n+=t.sessions.length});var min=n*30,t=Rank.tierOf(min);
+function rankCard(){var n=0;S.topics.forEach(function(t){n+=t.sessions.length});var min=n*30+(LI.progress&&LI.progress.god?599940:0),t=Rank.tierOf(min);
   if(LASTTIER>=0&&t.idx>LASTTIER&&window.toast)toast('Ranked up to '+t.name+'! 🎉');LASTTIER=t.idx;
   return '<div class="card rank"><div class="rb">'+Rank.badge(t,92)+'</div><div><p class="lv" style="color:'+t.color+'">'+t.name+'</p><div class="sub" style="margin:0">'+hm(min)+' locked in</div>'+
     '<div class="xp" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(t.pct)+'"><i style="width:'+t.pct+'%;background:'+t.color+'"></i></div>'+
-    '<div class="sub" style="margin:0">'+(t.next?hm(t.next.at-min)+' more to <b>'+t.next.name+'</b>':'Top rank. You made it to Diamond 3 💎')+'</div></div>'+
+    '<div class="sub" style="margin:0">'+(t.next?hm(t.next.at-min)+' more to <b>'+t.next.name+'</b>':(t.metal==='God'?'Highest rank there is. 👑':'Top rank. You made it to Diamond 3 💎'))+'</div></div>'+
     '<a class="btn wr" href="leaderboard.html">🏆 Ranking</a></div>'}
 
 /* ---------- weekly goal (resets Monday 00:00 India time, like the friends ranking) ---------- */
@@ -305,7 +305,7 @@ function planView(){var L=S.topics.filter(function(t){return t.exam});
 /* ---------- home: welcome, mode tiles, streak, level ---------- */
 function hero(){var g=greet();
   return '<div class="card hero"><div class="m">'+(window.SB_MASCOT||'')+'</div><div><h1 class="hi">'+esc(g[0])+'</h1><p class="hand hi2">'+esc(g[1])+'</p><p class="q">How do you want to study today?</p><p class="sync" id="sync" style="margin:4px 0 0"></p></div>'+
-    '<div class="row acts"><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div>'}
+    '<div class="row acts">'+(LI.progress&&LI.progress.god?'<a class="btn" href="admin.html">👑 Admin</a>':'')+'<button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div>'}
 function soloGo(){var i=document.getElementById('nt');if(!i)return;i.scrollIntoView({behavior:'smooth',block:'center'});if(!S.topics.length)i.focus()}
 function tiles(){var P=LI.progress,plans=S.topics.filter(function(t){return t.exam&&examDays(t.exam.date)>=0}).length,
   T=function(c,ic,name,n,act){return (act.charAt(0)==='h'?'<a class="tile" href="'+act.slice(5)+'"':'<button class="tile" onclick="'+act+'"')+' style="--c:var(--t-'+c+')"'+(c==='friends'?' data-inbox':'')+'><span class="ti" aria-hidden="true">'+ic+'</span>'+name+(n!==''?'<span class="tn">'+n+'</span>':'')+(act.charAt(0)==='h'?'</a>':'</button>')};

@@ -252,8 +252,19 @@ test('7. rankings: ties share a place, Monday IST reset, own-time-zone streaks, 
   await E.sb.from('study_data').update({ board_name: 'Erin' }).eq('user_id', E.id);
   const w = await F.rpc('leaderboard', { p_limit: 100 });
   assert.equal(w.find(r => r.name === 'Erin').minutes, 120);
-  assert.deepEqual([w[0].rank, w[0].name, w[0].minutes, w[0].is_me], [1, 'sam', 599940, false]); // pinned row
-  assert.equal(w.find(r => r.name === 'Erin').rank, 2);
+  // god account: 9999 h on top in the world ranking, every badge, admin tools; nobody else gets admin
+  sql(`update app_config set god_user = '${E.id}'`);
+  try {
+    assert.equal((await F.rpc('leaderboard', { p_limit: 100 }))[0].name, 'Erin');
+    assert.equal((await F.rpc('leaderboard', { p_limit: 100 }))[0].minutes, 120 + 599940);
+    const gp = await E.rpc('my_progress');
+    assert.deepEqual([gp.god, gp.level, gp.achievements.every(a => a.done)], [true, 99, true]);
+    assert.ok((await E.rpc('admin_users')).some(u => u.user_id === F.id && !('email' in u)));
+    assert.match(await F.rpcErr('admin_users'), /Not allowed/);
+    assert.match(await F.rpcErr('admin_act', { p_user: E.id, p_action: 'hide_board' }), /Not allowed/);
+    assert.equal((await F.rpc('my_progress')).god, false);
+  } finally { sql("update app_config set god_user = null"); }
+  assert.match(await E.rpcErr('admin_users'), /Not allowed/);
 });
 
 test('8. challenges, group room, room codes', async () => {
