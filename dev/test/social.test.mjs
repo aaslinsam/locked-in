@@ -252,6 +252,8 @@ test('7. rankings: ties share a place, Monday IST reset, own-time-zone streaks, 
   await E.sb.from('study_data').update({ board_name: 'Erin' }).eq('user_id', E.id);
   const w = await F.rpc('leaderboard', { p_limit: 100 });
   assert.equal(w.find(r => r.name === 'Erin').minutes, 120);
+  assert.deepEqual([w[0].rank, w[0].name, w[0].minutes, w[0].is_me], [1, 'sam', 599940, false]); // pinned row
+  assert.equal(w.find(r => r.name === 'Erin').rank, 2);
 });
 
 test('8. challenges, group room, room codes', async () => {
