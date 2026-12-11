@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · Locked In</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="rank.js"></script>
+<script src="theme.js"></script>
+<script src="social.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+main{max-width:760px;margin:0 auto;padding:clamp(28px,5vw,48px) 16px 48px}
+h1{font-size:clamp(32px,5vw,46px);margin:0 0 6px;font-weight:900}
+h2{margin:0 0 4px;font-size:1.2rem}
+.sub{color:var(--mut);margin:0 0 14px}
+section.card{padding:22px;margin-bottom:16px;scroll-margin-top:100px}
+.f{display:grid;gap:12px}.f label{font-weight:800;font-size:.9rem}.f input,.f select{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pre{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.pre label{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--well);cursor:pointer;border:2px solid transparent;font-weight:800}
+.pre label small{font-weight:600;color:var(--mut)}.pre input{position:absolute;opacity:0}
+.pre label:has(input:checked){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--card))}
+.pre label:has(input:focus-visible){outline:3px solid var(--ac);outline-offset:2px}
+.lvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.stats div{background:var(--well);border-radius:14px;padding:12px;text-align:center}.stats b{display:block;font-size:1.3rem}.stats span{font-size:.8rem;color:var(--mut)}
+.xp{height:10px;border-radius:9px;background:var(--well);overflow:hidden;margin:8px 0}.xp i{display:block;height:100%;border-radius:9px;background:var(--amb)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:700}.chk input{margin-top:4px;width:auto}
+.toc{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}.toc a{padding:8px 14px;border-radius:99px;background:var(--card);font-weight:800;text-decoration:none;color:var(--fg);font-size:.9rem}
+@media(max-width:560px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
+<body><main>
+  <h1>Settings ⚙️</h1>
+  <p class="sub" id="who">Loading…</p>
+  <nav class="toc" aria-label="Settings sections"><a href="#progress">Level</a><a href="#profile">Profile</a><a href="#sessions">Study sessions</a><a href="#goal">Weekly goal</a><a href="#privacy">Privacy</a><a href="#look">Appearance</a><a href="#account">Account</a></nav>
+  <div id="app"></div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s),esc=LI.esc,ea=LI.ea,hm=LI.hm;let me,prof,ov;
+
+function render(){const P=LI.progress,c=ov&&ov.me||{},t=Rank.tierOf(c.tier_minutes||0),
+  F=Math.round((prof.focus_seconds||prof.default_focus)/60),B=Math.round((prof.break_seconds||prof.default_break)/60),
+  cur=F+'/'+B,pre=LI.PRESETS.some(([f,b])=>f+'/'+b===cur),tz=Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):[prof.tz];
+  if(!tz.includes(prof.tz))tz.unshift(prof.tz);
+  $('#who').textContent='Signed in as '+(me.email||'you');
+  $('#app').innerHTML=`
+  <section class="card" id="progress"><h2>Level & progress</h2>
+    ${P?`<div class="lvl" style="margin-top:12px">${Rank.badge(t,84)}<div><b style="font-size:1.3rem;color:${t.color}">${t.name}</b> · <b>Level ${P.level}</b>${P.god?' · 👑 God':''}
+      <div class="xp" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(100*(P.xp-P.level_xp)/(P.next_xp-P.level_xp))}"><i style="width:${Math.round(100*(P.xp-P.level_xp)/(P.next_xp-P.level_xp))}%"></i></div>
+      <span class="sub" style="margin:0">${P.xp} XP · ${P.next_xp-P.xp} to level ${P.level+1}</span></div></div>
+    <div class="stats"><div><b>${P.streak.streak}</b><span>day streak</span></div><div><b>${P.streak.best}</b><span>best streak</span></div>
+      <div><b>${P.achievements.filter(a=>a.done).length}/${P.achievements.length}</b><span>badges</span></div><div><b>${hm(c.tier_minutes||0)}</b><span>ranked time</span></div></div>
+    <div class="row" style="margin-top:14px"><a class="btn" href="app.html#badges">🏅 See badges</a><a class="btn" href="leaderboard.html">🏆 Ranking</a></div>`:'<p class="sub">Loading…</p>'}</section>
+
+  <section class="card" id="profile"><h2>Profile</h2><p class="sub">What friends and roommates see. Never your email.</p>
+    <form class="f" id="pf"><div class="two"><div><label for="dn">Name</label><input id="dn" maxlength="40" required value="${ea(prof.display_name)}"></div>
+      <div><label for="un">Username</label><input id="un" maxlength="21" value="${ea(prof.username?'@'+prof.username:'')}" placeholder="@username"></div></div>
+      <div><label for="tz">Time zone (for streaks and "today")</label><select id="tz">${tz.map(z=>`<option${z===prof.tz?' selected':''}>${esc(z)}</option>`).join('')}</select></div>
+      <div><button>Save profile</button></div></form></section>
+
+  <section class="card" id="sessions"><h2>Study sessions</h2><p class="sub">How long you focus and rest on your own timer. Now: <b>${hm(F)} focus · ${hm(B)} break</b>${prof.focus_seconds?'':' (default)'}. Every 30 minutes of focus earns 10 XP, whatever the length. Rooms have their own timer on the Study together page.</p>
+    <form id="sf"><fieldset style="border:0;padding:0;margin:0"><legend class="sr" style="position:absolute;left:-9999px">Session length</legend><div class="pre">
+      ${LI.PRESETS.map(([f,b])=>`<label><input type="radio" name="len" value="${f}/${b}"${f+'/'+b===cur?' checked':''}>${hm(f)} focus<small>${hm(b)} break</small></label>`).join('')}
+      <label><input type="radio" name="len" value="custom"${pre?'':' checked'}>Custom<small>pick your own</small></label></div></fieldset>
+      <div class="two" id="cust"${pre?' hidden':''}><div class="f"><label for="cf">Focus (minutes, 15 to 180)</label><input id="cf" type="number" min="15" max="180" value="${F}"></div>
+        <div class="f"><label for="cb">Break (minutes, 1 to 60)</label><input id="cb" type="number" min="1" max="60" value="${B}"></div></div>
+      <div class="row" style="margin-top:12px"><button>Save sessions</button>${prof.focus_seconds?'<button type="button" class="g" id="sr">Back to default</button>':''}</div></form></section>
+
+  <section class="card" id="goal"><h2>Weekly goal</h2><p class="sub">${prof.goal_kind?'Now: <b>'+(prof.goal_kind==='sessions'?prof.goal_target+' sessions':hm(prof.goal_target)+' of focus')+'</b> a week.':'No goal yet.'} Resets every Monday 00:00 India time. Shown on your home screen.</p>
+    <form class="row" id="gf" style="align-items:flex-end"><div class="f" style="flex:1;min-width:140px"><label for="gk">Count</label><select id="gk"><option value="sessions"${prof.goal_kind!=='minutes'?' selected':''}>Sessions</option><option value="minutes"${prof.goal_kind==='minutes'?' selected':''}>Focus hours</option></select></div>
+      <div class="f" style="flex:1;min-width:120px"><label for="gt">Target</label><input id="gt" type="number" min="1" max="1000" step="any" required value="${prof.goal_kind==='minutes'?+(prof.goal_target/60).toFixed(1):prof.goal_target||10}"></div>
+      <button>Save goal</button>${prof.goal_kind?'<button type="button" class="g" id="gc">Remove goal</button>':''}</form></section>
+
+  <section class="card" id="privacy"><h2>Privacy</h2>
+    <label class="chk"><input type="checkbox" id="share"${prof.share_stats?' checked':''}>Share my rank, level, streak and weekly time with friends and roommates</label>
+    <p class="sub" style="margin-top:10px">Nobody sees your topics, notes, links, email or single sessions. Your world-ranking name is set on the <a href="leaderboard.html?tab=world">Ranking</a> page. <a href="privacy.html">Privacy policy</a></p></section>
+
+  <section class="card" id="look"><h2>Appearance</h2><div class="row" style="margin-top:10px" role="group" aria-label="Theme">
+    <button class="${document.documentElement.dataset.theme==='dark'?'g':''}" data-th="light" aria-pressed="${document.documentElement.dataset.theme!=='dark'}">☀️ Light</button>
+    <button class="${document.documentElement.dataset.theme==='dark'?'':'g'}" data-th="dark" aria-pressed="${document.documentElement.dataset.theme==='dark'}">🌙 Dark</button></div></section>
+
+  <section class="card" id="account"><h2>Account</h2><div class="row" style="margin-top:10px">${P&&P.god?'<a class="btn" href="admin.html">👑 Admin</a>':''}<a class="btn" href="friends.html?tab=settings">🔔 Notifications</a><button class="g" id="lo">Log out</button></div></section>`;
+  wire()}
+
+const act=(btn,fn,msg)=>async()=>{if(btn)btn.disabled=true;try{await fn();toast(msg);await reload()}catch(e){toast(e.message,true)}finally{if(btn&&btn.isConnected)btn.disabled=false}};
+function wire(){
+  $('#pf').onsubmit=e=>{e.preventDefault();const u=$('#un').value.trim().replace(/^@/,'');
+    act(e.submitter,async()=>{await LI.rpc('update_profile',{p_display_name:$('#dn').value,p_tz:$('#tz').value});if(u&&u!==prof.username)await LI.rpc('set_username',{p_username:u})},'Profile saved')()};
+  document.querySelectorAll('input[name=len]').forEach(r=>r.onchange=()=>{$('#cust').hidden=r.value!=='custom'||!r.checked;if(r.value==='custom')$('#cf').focus()});
+  $('#sf').onsubmit=e=>{e.preventDefault();const v=document.querySelector('input[name=len]:checked').value,[f,b]=v==='custom'?[+$('#cf').value,+$('#cb').value]:v.split('/').map(Number);
+    if(!(f>=15&&f<=180))return toast('Focus time must be between 15 and 180 minutes',true);if(!(b>=1&&b<=60))return toast('Break must be between 1 and 60 minutes',true);
+    act(e.submitter,()=>LI.rpc('set_session_length',{p_focus:Math.round(f)*60,p_break:Math.round(b)*60}),'Sessions set: '+hm(f)+' focus · '+hm(b)+' break. Starts with your next session.')()};
+  if($('#sr'))$('#sr').onclick=e=>act(e.currentTarget,()=>LI.rpc('set_session_length',{p_reset:true}),'Back to the default timer')();
+  const goalLocal=g=>{try{localStorage.setItem('li-goal:'+me.id,JSON.stringify(g))}catch(_){}};
+  $('#gf').onsubmit=e=>{e.preventDefault();const k=$('#gk').value,v=+$('#gt').value,t=Math.round(k==='minutes'?v*60:v);if(!(t>0))return;
+    act(e.submitter,async()=>{await LI.rpc('update_profile',{p_goal_kind:k,p_goal_target:t});goalLocal({kind:k,target:t})},'Weekly goal saved 🎯')()};
+  if($('#gc'))$('#gc').onclick=e=>act(e.currentTarget,async()=>{await LI.rpc('update_profile',{p_clear_goal:true});goalLocal(null)},'Goal removed')();
+  $('#share').onchange=e=>act(null,()=>LI.rpc('update_profile',{p_share_stats:e.target.checked}),e.target.checked?'Friends can see your stats':'Your stats are hidden from friends')();
+  document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const d=b.dataset.th==='dark',cur=document.documentElement.dataset.theme==='dark';if(d!==cur)document.querySelector('.sb-theme').click();render();document.querySelector('[data-th='+b.dataset.th+']').focus()});
+  $('#lo').onclick=async()=>{await LI.client().auth.signOut();location.href='login.html'};
+}
+async function reload(){[prof,ov]=await Promise.all([LI.rpc('my_profile'),LI.rpc('friends_overview')]);await LI.loadProgress();render()}
+(async()=>{me=await LI.requireUser();LI.startInbox();LI.onProgress(()=>{if(prof)render()});
+  try{await reload();if(location.hash){const el=document.querySelector(location.hash);if(el)el.scrollIntoView()}}catch(e){$('#app').innerHTML='<p class="sub">'+esc(e.message)+'</p>'}})();
+}
+</script>
+</body></html>

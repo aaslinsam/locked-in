@@ -135,14 +135,14 @@ function retryOwed(){if(!CLOUD)return;owed().forEach(function(id){CLOUD.sb.rpc('
 function dropSid(){if(S.sid&&S.mode==='study'&&CLOUD)CLOUD.sb.rpc('abandon_focus',{p_id:S.sid}).then(function(){});S.sid=null}
 // two-way history sync: server rows missing here are added (other devices, shared rooms); local sessions the server lacks are sent as personal history
 async function syncHistory(){if(!CLOUD)return;var sb=CLOUD.sb,rows=[],from=0;
-  while(true){var r=await sb.from('focus_sessions').select('id,topic_id,started_at,ended_at,block_id').eq('user_id',CLOUD.uid).eq('status','completed').order('ended_at').range(from,from+999);
+  while(true){var r=await sb.from('focus_sessions').select('id,topic_id,started_at,ended_at,block_id,minutes').eq('user_id',CLOUD.uid).eq('status','completed').order('ended_at').range(from,from+999);
     if(r.error)return;rows=rows.concat(r.data);if(r.data.length<1000)break;from+=1000}
   var byId={},ends=[],changed=false;S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.id)byId[x.id]=1;ends.push(x.e)})});ends.sort(function(a,b){return a-b});
   function near(e){var lo=0,hi=ends.length;while(lo<hi){var m=(lo+hi)>>1;if(ends[m]<e-2000)lo=m+1;else hi=m}return lo<ends.length&&ends[lo]<=e+2000}
   var srv=[];rows.forEach(function(r){var e=Date.parse(r.ended_at);srv.push(e);if(byId[r.id]||near(e))return;
     var t=r.topic_id!=null&&S.topics.find(function(x){return x.id===r.topic_id});
     if(!t&&(r.block_id||r.topic_id==null)){t=S.topics.find(function(x){return x.id===1});if(!t){t={id:1,name:'Shared sessions',link:'',note:'',sessions:[]};S.topics.push(t)}}
-    if(!t)return;t.sessions.push({s:Date.parse(r.started_at),e:e,id:r.id});t.sessions.sort(function(a,b){return a.s-b.s});changed=true});
+    if(!t)return;t.sessions.push({s:Date.parse(r.started_at),e:e,id:r.id,m:r.minutes||30});t.sessions.sort(function(a,b){return a.s-b.s});changed=true});
   srv.sort(function(a,b){return a-b});var ow=owed(),up=[];
   function onSrv(e){var lo=0,hi=srv.length;while(lo<hi){var m=(lo+hi)>>1;if(srv[m]<e-2000)lo=m+1;else hi=m}return lo<srv.length&&srv[lo]<=e+2000}
   S.topics.forEach(function(t){t.sessions.forEach(function(x){if(!onSrv(x.e)&&ow.indexOf(x.id)<0)up.push({topic:t.id,s:x.s,e:x.e})})});
@@ -158,7 +158,9 @@ function dt(t){return new Date(t).toLocaleDateString(undefined,{day:'2-digit',mo
 function tm(t){return new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 function key(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function cur(){return S.topics.find(function(x){return x.id===S.cur})}
-function extra(x){var p=Math.round((x.e-x.s)/60000)-30;return p>0?' (+'+p+' min paused)':''}
+function mins(x){return x.m||30}
+function sumMins(L){var n=0;L.forEach(function(x){n+=mins(x)});return n}
+function extra(x){var p=Math.round((x.e-x.s)/60000)-mins(x);return p>0?' (+'+p+' min paused)':''}
 // in-page dialog: confirm() and prompt() are blocked inside hosted artifacts
 function ask(msg,val,fn){var D=document.getElementById('dlg'),I=document.getElementById('dlgi');document.getElementById('dlgm').textContent=msg;I.style.display=val===null?'none':'block';I.value=val||'';D.style.display='flex';(val===null?document.getElementById('dlgy'):I).focus();
   document.getElementById('dlgy').onclick=function(){D.style.display='none';fn(I.value)};document.getElementById('dlgn').onclick=function(){D.style.display='none'}}
@@ -183,7 +185,7 @@ function reset(){dropSid();cancelPend();if(S.ring)stopRing();S.run=false;S.mode=
 function done(){var t=cur();if(!t){leave('home');return}var late=Date.now()-S.end>5000;
   if(!late){notify(S.mode==='study'?Math.round(FOC/60)+' minutes complete':'Break is over',S.mode==='study'?'Well done on '+t.name+'. Take your '+Math.round(BRK/60)+'-minute break.':'Time to start the next session of '+t.name+'.');
     if(!S.pend.length||!AC||AC.state!=='running'){cancelPend();sched(0,S.mode)}S.ringN=S.pend;S.pend=[];ring()}
-  if(S.mode==='study'){var e=S.end,x={s:S.began||e-FOC*1000,e:e};if(S.sid){x.id=S.sid;serverFinish(S.sid)}S.sid=null;t.sessions.push(x);S.began=null;saveT(t);S.mode='break';S.rem=BRK;S.end=e+BRK*1000;S.run=S.end>Date.now();if(S.run)sched((S.end-Date.now())/1000,'break');else{S.mode='study';S.rem=FOC}}
+  if(S.mode==='study'){var e=S.end,x={s:S.began||e-FOC*1000,e:e,m:Math.round(FOC/60)};if(S.sid){x.id=S.sid;serverFinish(S.sid)}S.sid=null;t.sessions.push(x);S.began=null;saveT(t);S.mode='break';S.rem=BRK;S.end=e+BRK*1000;S.run=S.end>Date.now();if(S.run)sched((S.end-Date.now())/1000,'break');else{S.mode='study';S.rem=FOC}}
   else{S.mode='study';S.rem=FOC;S.run=false}
   saveRun();render()}
 function tick(){if(!S.run)return;S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));if(S.rem<=0){done();return}paint()}
@@ -237,7 +239,7 @@ function streakInfo(m){var d=new Date();d.setHours(0,0,0,0);var today=m[key(d)]|
   var miss=0;if(!today){var b=new Date(d);while(!m[key(b)]&&miss<30){miss++;b.setDate(b.getDate()-1)}if(miss>=30&&!Object.keys(m).length)miss=0}
   return{today:today,streak:s,miss:miss}}// miss = days since you last studied (1 = yesterday was your last day)
 var LASTTIER=-1;
-function rankCard(){var n=0;S.topics.forEach(function(t){n+=t.sessions.length});var min=n*30+(LI.progress&&LI.progress.god?599940:0),t=Rank.tierOf(min);
+function rankCard(){var n=0;S.topics.forEach(function(t){n+=sumMins(t.sessions)});var min=n+(LI.progress&&LI.progress.god?599940:0),t=Rank.tierOf(min);
   if(LASTTIER>=0&&t.idx>LASTTIER&&window.toast)toast('Ranked up to '+t.name+'! 🎉');LASTTIER=t.idx;
   return '<div class="card rank"><div class="rb">'+Rank.badge(t,92)+'</div><div><p class="lv" style="color:'+t.color+'">'+t.name+'</p><div class="sub" style="margin:0">'+hm(min)+' locked in</div>'+
     '<div class="xp" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(t.pct)+'"><i style="width:'+t.pct+'%;background:'+t.color+'"></i></div>'+
@@ -246,9 +248,9 @@ function rankCard(){var n=0;S.topics.forEach(function(t){n+=t.sessions.length});
 
 /* ---------- weekly goal (resets Monday 00:00 India time, like the friends ranking) ---------- */
 var GOAL=null;// {kind:'sessions'|'minutes', target}
-function goalCard(){var ws=LI.weekStart(),n=0;S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.e>=ws)n++})});
+function goalCard(){var ws=LI.weekStart(),n=0,mn=0;S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.e>=ws){n++;mn+=mins(x)}})});
   if(!GOAL)return '<div class="card goal"><div class="row sp"><div><b>Weekly goal</b><div class="sub" style="margin:2px 0 0">Set a target for this week: sessions or focus time.</div></div><button class="g" onclick="editGoal()">Set a goal</button></div><div id="ge"></div></div>';
-  var have=GOAL.kind==='sessions'?n:n*30,pct=Math.min(100,Math.round(100*have/GOAL.target)),label=GOAL.kind==='sessions'?have+' of '+GOAL.target+' sessions':hm(have)+' of '+hm(GOAL.target);
+  var have=GOAL.kind==='sessions'?n:mn,pct=Math.min(100,Math.round(100*have/GOAL.target)),label=GOAL.kind==='sessions'?have+' of '+GOAL.target+' sessions':hm(have)+' of '+hm(GOAL.target);
   return '<div class="card goal"><div class="row sp"><div><b>Weekly goal</b> · '+label+(pct>=100?' · done! 🎉':'')+'<div class="sub" style="margin:2px 0 0">Resets '+LI.when(LI.weekEnd())+' (Monday midnight India time)</div></div><button class="g" onclick="editGoal()">Edit</button></div>'+
     '<div class="xp" role="progressbar" aria-label="Weekly goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%;background:var(--ac)"></i></div><div id="ge"></div></div>'}
 function editGoal(){var g=GOAL||{kind:'sessions',target:10};document.getElementById('ge').innerHTML='<form class="row" style="margin-top:12px" onsubmit="event.preventDefault();saveGoal()"><select id="gk" aria-label="Goal type"><option value="sessions"'+(g.kind==='sessions'?' selected':'')+'>Sessions</option><option value="minutes"'+(g.kind==='minutes'?' selected':'')+'>Focus minutes</option></select><input id="gt" type="number" min="1" max="100000" required value="'+g.target+'" aria-label="Goal target" style="max-width:140px"><button>Save</button>'+(GOAL?'<button type="button" class="g" onclick="saveGoal(true)">Remove</button>':'')+'</form>';document.getElementById('gt').focus()}
@@ -334,7 +336,7 @@ function levelCard(){var P=LI.progress;
     (next?'<p class="sub" style="margin:10px 0 0">Next: '+next.icon+' <b>'+esc(next.name)+'</b> · '+esc(next.desc)+' ('+next.have+'/'+next.need+')</p>':'')+'</div>'}
 function badgesView(){var P=LI.progress,h='<div class="row sp back"><button class="g" onclick="go(\'home\')">← Home</button></div><h1>Achievements 🏅</h1>';
   if(!P)return h+'<p class="sub">'+(CLOUD?'Loading…':'Sign in to earn achievements.')+'</p>';
-  h+='<p class="sub">Level '+P.level+' · '+P.xp+' XP. You get 10 XP for every session, 5 more for each block you finish with friends, and a bonus for every badge.</p><div class="ach">';
+  h+='<p class="sub">Level '+P.level+' · '+P.xp+' XP. You get 10 XP for every 30 minutes of focus (so a 90-minute session is worth 30), 5 more for each block you finish with friends, and a bonus for every badge.</p><div class="ach">';
   P.achievements.forEach(function(a){h+='<div class="card'+(a.done?'':' lock')+'"><div class="ic" aria-hidden="true">'+a.icon+'</div><div style="flex:1"><b>'+esc(a.name)+'</b> <span class="chip" style="padding:0 8px">+'+a.xp+' XP</span><p class="sub">'+esc(a.desc)+'</p>'+
     (a.done?'<p class="sub" style="color:var(--ac-edge);font-weight:800">Unlocked ✓</p>':'<div class="xp" role="progressbar" aria-label="'+ea(a.name)+' progress" aria-valuemin="0" aria-valuemax="'+a.need+'" aria-valuenow="'+a.have+'"><i style="width:'+Math.round(100*a.have/a.need)+'%;background:var(--t-badge)"></i></div><p class="sub">'+a.have+' / '+a.need+'</p>')+'</div></div>'});
   return h+'</div>'}
@@ -356,30 +358,30 @@ function heat(){
   h+='</div>';
   var si=streakInfo(m);
   h+='<div class="stats"><span><b>'+mc+'</b> this month</span><span><b>'+n+'</b> total</span><span><b>'+Object.keys(m).length+'</b> active days</span><span>🔥 <b>'+(LI.progress?LI.progress.streak.streak:si.streak)+'</b> day streak</span></div>';
-  if(S.sel){var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(key(new Date(x.s))===S.sel)rows.push({t:t.name,s:x.s,e:x.e})})});rows.sort(function(a,b){return a.s-b.s});
+  if(S.sel){var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(key(new Date(x.s))===S.sel)rows.push({t:t.name,s:x.s,e:x.e,m:mins(x)})})});rows.sort(function(a,b){return a.s-b.s});
     var p=S.sel.split('-'),ld=new Date(+p[0],p[1]-1,+p[2]);
     h+='<div class="dl"><b>'+dt(ld.getTime())+'</b>';
     if(!rows.length)h+='<div class="sub" style="margin:4px 0 0">No sessions this day.</div>';
-    rows.forEach(function(r){h+='<div>'+tm(r.s)+' – '+tm(r.e)+' · '+esc(r.t)+' · 30 min'+extra(r)+'</div>'});
+    rows.forEach(function(r){h+='<div>'+tm(r.s)+' – '+tm(r.e)+' · '+esc(r.t)+' · '+mins(r)+' min'+extra(r)+'</div>'});
     h+='</div>'}
   return h}
 function report(){
   var cut=0;if(S.range){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-S.range+1);cut=d.getTime()}
-  var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.s>=cut)rows.push({t:t.name,s:x.s,e:x.e})})});
+  var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.s>=cut)rows.push({t:t.name,s:x.s,e:x.e,m:mins(x)})})});
   rows.sort(function(a,b){return a.s-b.s});
-  var days={},order=[];rows.forEach(function(r){var k=key(new Date(r.s));if(!days[k]){days[k]={s:r.s,e:r.e,n:0};order.push(k)}var D=days[k];D.n++;D.e=Math.max(D.e,r.e)});
+  var days={},order=[];rows.forEach(function(r){var k=key(new Date(r.s));if(!days[k]){days[k]={s:r.s,e:r.e,n:0,m:0};order.push(k)}var D=days[k];D.n++;D.m+=mins(r);D.e=Math.max(D.e,r.e)});
   var h='<div class="row sp noprint back"><button class="g" onclick="go(\'home\')">← Back</button><div class="row">'+(window.top===window?'<button onclick="window.print()">Print / Save PDF</button>':'')+'<button class="g" onclick="exportCSV()">Download CSV</button></div></div>';
   h+='<h1>Study log</h1><p class="meta">Name: <span id="nm">'+esc(NAME||'—')+'</span></p><p class="meta">Period: '+(S.range?'last '+S.range+' days':'all time')+' · Generated: '+dt(Date.now())+' '+tm(Date.now())+'</p>';
-  h+='<p class="meta">Each session is 30 minutes of focused study. From is when the timer was first started, To is when the 30 minutes completed; pauses are shown separately.</p>';
+  h+='<p class="meta">Each session is as long as your focus timer was when it started (30 minutes unless you changed it in Settings). From is when the timer was first started, To is when it completed; pauses are shown separately.</p>';
   h+='<div class="row noprint" style="margin:12px 0"><input placeholder="Your name (shown on report)" value="'+ea(NAME)+'" oninput="setName(this.value)" aria-label="Your name"><select onchange="setRange(this.value)" aria-label="Period"><option value="7"'+(S.range==7?' selected':'')+'>7 days</option><option value="30"'+(S.range==30?' selected':'')+'>30 days</option><option value="90"'+(S.range==90?' selected':'')+'>90 days</option><option value="0"'+(!S.range?' selected':'')+'>All time</option></select></div>';
   h+='<h2>Daily summary</h2><div class="card wrap">';
   if(!rows.length)h+='<div class="empty">No sessions in this period.</div>';
   else{h+='<table><tr><th>Date</th><th>First from</th><th>Last to</th><th>Sessions</th><th>Study time</th></tr>';
-    order.forEach(function(k){var D=days[k];h+='<tr><td>'+dt(D.s)+'</td><td>'+tm(D.s)+'</td><td>'+tm(D.e)+'</td><td>'+D.n+'</td><td>'+hm(D.n*30)+'</td></tr>'});
-    h+='<tr><td colspan="3"><b>Total · '+order.length+' days</b></td><td><b>'+rows.length+'</b></td><td><b>'+hm(rows.length*30)+'</b></td></tr></table>'}
+    order.forEach(function(k){var D=days[k];h+='<tr><td>'+dt(D.s)+'</td><td>'+tm(D.s)+'</td><td>'+tm(D.e)+'</td><td>'+D.n+'</td><td>'+hm(D.m)+'</td></tr>'});
+    h+='<tr><td colspan="3"><b>Total · '+order.length+' days</b></td><td><b>'+rows.length+'</b></td><td><b>'+hm(sumMins(rows))+'</b></td></tr></table>'}
   h+='</div><h2>Every session</h2><div class="card wrap">';
   if(rows.length){h+='<table><tr><th>#</th><th>Date</th><th>From</th><th>To</th><th>Topic</th><th>Focused</th></tr>';
-    rows.forEach(function(r,i){h+='<tr><td>'+(i+1)+'</td><td>'+dt(r.s)+'</td><td>'+tm(r.s)+'</td><td>'+tm(r.e)+'</td><td>'+esc(r.t)+'</td><td>30 min'+extra(r)+'</td></tr>'});h+='</table>'}
+    rows.forEach(function(r,i){h+='<tr><td>'+(i+1)+'</td><td>'+dt(r.s)+'</td><td>'+tm(r.s)+'</td><td>'+tm(r.e)+'</td><td>'+esc(r.t)+'</td><td>'+mins(r)+' min'+extra(r)+'</td></tr>'});h+='</table>'}
   else h+='<div class="empty">Nothing to show.</div>';
   return h+'</div>'}
 function render(){
@@ -401,22 +403,22 @@ function render(){
     S.topics.forEach(function(t){h+='<button class="card topic" onclick="openTopic('+t.id+')"><div><b>'+esc(t.name)+'</b><span>Tap to start a session</span></div><span class="pill">'+t.sessions.length+' sessions</span></button>'});
     if(S.topics.length){
       h+='<h2>Summary</h2><div class="card wrap"><table><tr><th>Topic</th><th>Sessions</th><th>Total time</th></tr>';
-      var ts=0;S.topics.forEach(function(t){var n=t.sessions.length;ts+=n;h+='<tr><td>'+esc(t.name)+'</td><td>'+n+'</td><td>'+hm(n*30)+'</td></tr>'});
-      h+='<tr><td><b>Total</b></td><td><b>'+ts+'</b></td><td><b>'+hm(ts*30)+'</b></td></tr></table></div>'}
+      var ts=0,tsm=0;S.topics.forEach(function(t){var n=t.sessions.length,tm2=sumMins(t.sessions);ts+=n;tsm+=tm2;h+='<tr><td>'+esc(t.name)+'</td><td>'+n+'</td><td>'+hm(tm2)+'</td></tr>'});
+      h+='<tr><td><b>Total</b></td><td><b>'+ts+'</b></td><td><b>'+hm(tsm)+'</b></td></tr></table></div>'}
     h+='<h2>Backup</h2><div class="card"><p class="sub" style="margin-top:0">Download a backup file now and then. You can import it on any device or browser.</p><div class="row"><button class="g" onclick="exportJSON()">Export backup</button><button class="g" onclick="document.getElementById(\'imp\').click()">Import backup</button>'+(S.topics.length?'<button class="g" onclick="wipeAll()">Delete all data</button>':'')+'</div></div>';
   }else{
     var t=cur(),isS=S.mode==='study';
     h+='<div class="row sp back"><button class="g" onclick="go(\'home\')">← All topics</button><div class="row"><button class="g" onclick="renameTopic()">Rename</button><button class="g" onclick="delTopic()">Delete</button></div></div><h1>'+esc(t.name)+'</h1><p class="sub">'+Math.round(FOC/60)+' min study, then '+Math.round(BRK/60)+' min break. Sessions recorded on the server while you are online count for friends and rankings. <a href="https://www.youtube.com/watch?v=WPni755-Krg" target="_blank" rel="noopener">Study audio ↗</a></p>';
-    if(S.ring)h+='<div class="card row sp" style="border-color:var(--bk);margin-bottom:12px"><b>'+(S.mode==='break'?'30 minutes done! Break time.':'Break over. Ready for the next session.')+'</b><button onclick="stopRing()">Stop alarm</button></div>';
+    if(S.ring)h+='<div class="card row sp" style="border-color:var(--bk);margin-bottom:12px"><b>'+(S.mode==='break'?hm(Math.round(FOC/60))+' done! Break time.':'Break over. Ready for the next session.')+'</b><button onclick="stopRing()">Stop alarm</button></div>';
     h+='<div class="card timer"><div class="mode" style="color:var(--'+(isS?'ac':'bk')+')">'+(isS?'Study':'Break')+'</div><div class="time" id="tm" role="timer"></div><div class="bar"><i id="pb"></i></div>';
-    h+='<div class="btns"><button onclick="toggle()">'+(S.run?'Pause':(S.rem<total()?'Resume':'Start '+(isS?'session':'break')))+'</button><button class="g" onclick="reset()">Reset</button></div>'+nl()+'</div>';
+    h+='<p class="sub" style="text-align:center;margin:8px 0 0">'+hm(Math.round(FOC/60))+' focus · '+hm(Math.round(BRK/60))+' break'+(CLOUD?' · <a href="settings.html#sessions">change</a>':'')+'</p><div class="btns"><button onclick="toggle()">'+(S.run?'Pause':(S.rem<total()?'Resume':'Start '+(isS?'session':'break')))+'</button><button class="g" onclick="reset()">Reset</button></div>'+nl()+'</div>';
     h+='<h2>Study plan</h2><div class="card">'+planForm(t)+'</div>';
     h+='<h2>Notes</h2><div class="card"><input id="lnk" placeholder="Obsidian or web link (obsidian://open?vault=…)" value="'+ea(t.link)+'" oninput="setLink(this.value)" aria-label="Note link"><div id="lk" style="margin-top:8px">'+lk()+'</div><textarea id="note" placeholder="Quick notes for this topic…" oninput="setNote(this.value)" aria-label="Notes">'+esc(t.note)+'</textarea></div>';
     h+='<h2>Completed sessions</h2><div class="card wrap">';
     if(!t.sessions.length)h+='<div class="empty">No completed sessions yet.</div>';
     else{h+='<table><tr><th>#</th><th>Date</th><th>From</th><th>To</th><th>Focused</th></tr>';
-      t.sessions.forEach(function(x,i){h+='<tr><td>'+(i+1)+'</td><td>'+dt(x.s)+'</td><td>'+tm(x.s)+'</td><td>'+tm(x.e)+'</td><td>30 min'+extra(x)+'</td></tr>'});
-      h+='<tr><td colspan="4"><b>Total sessions: '+t.sessions.length+'</b></td><td><b>'+hm(t.sessions.length*30)+'</b></td></tr></table>'}
+      t.sessions.forEach(function(x,i){h+='<tr><td>'+(i+1)+'</td><td>'+dt(x.s)+'</td><td>'+tm(x.s)+'</td><td>'+tm(x.e)+'</td><td>'+mins(x)+' min'+extra(x)+'</td></tr>'});
+      h+='<tr><td colspan="4"><b>Total sessions: '+t.sessions.length+'</b></td><td><b>'+hm(sumMins(t.sessions))+'</b></td></tr></table>'}
     h+='</div>'}
   document.getElementById('app').innerHTML=h;paintSync();paint();if(window.LI&&LI.me)document.querySelectorAll('[data-inbox]').forEach(LI.badge);
   var f=fid&&document.getElementById(fid);if(f&&fid!=='dlgi'){f.focus();try{if(fs!=null)f.setSelectionRange(fs,fs)}catch(e){}}}

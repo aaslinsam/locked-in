@@ -344,3 +344,44 @@ test('9. streak freezes, XP, levels and achievements come from server sessions',
   assert.equal((await G.rpc('my_progress')).xp, 125);
   assert.equal(await G.rpcErr('progress_of', { p_user: G.id }) !== null, true, 'internal function is not callable');
 });
+
+test('10. custom session lengths, room timer, chat replies', async () => {
+  const [H, J, K] = await Promise.all([user('hana', 'Hana Ito'), user('jo', 'Jo Park'), user('kai', 'Kai Lund')]);
+  // personal length: 90 min focus, 20 min break; checked on the server
+  assert.match(await H.rpcErr('set_session_length', { p_focus: 60, p_break: 300 }), /15 minutes and 3 hours/);
+  assert.match(await H.rpcErr('set_session_length', { p_focus: 5400, p_break: 7200 }), /1 and 60 minutes/);
+  const p = await H.rpc('set_session_length', { p_focus: 5400, p_break: 1200 });
+  assert.deepEqual([p.focus_seconds, p.break_seconds], [5400, 1200]);
+  assert.deepEqual([(await H.rpc('public_config')).focus_seconds, (await J.rpc('public_config')).focus_seconds], [5400, FOCUS]);
+  const id = crypto.randomUUID();
+  await H.rpc('start_focus', { p_id: id });
+  await H.rpc('set_session_length', { p_reset: true });  // changing the setting never changes a running session
+  assert.match(await H.rpcErr('finish_focus', { p_id: id }), /not finished yet/);
+  sql(`update focus_sessions set started_at = now() - interval '90 minutes 1 second' where id = '${id}'`);
+  assert.equal((await H.rpc('finish_focus', { p_id: id })).status, 'completed');
+  assert.equal(sql(`select minutes from focus_sessions where id = '${id}'`), '90');
+  assert.equal((await H.rpc('my_progress')).xp, 30 + 20, '10 XP per 30 minutes + first-session badge');
+  assert.equal((await H.rpc('public_config')).focus_seconds, FOCUS, 'reset goes back to the default');
+  // room timer: host only in a group, only between blocks
+  const code = await H.rpc('create_group_room', { p_name: 'Hana', p_max: 3 });
+  await J.rpc('set_username', { p_username: J.uname });
+  await H.rpc('send_friend_request', { p_username: J.uname });
+  await J.rpc('respond_friend_request', { p_id: (await J.rpc('friends_overview')).incoming[0].id, p_accept: true });
+  const inv = await H.rpc('send_invite', { p_to: J.id });
+  await J.rpc('respond_invite', { p_id: inv, p_accept: true });
+  assert.equal(await J.rpc('join_invite', { p_id: inv }), code);
+  assert.match(await J.rpcErr('set_room_timer', { p_focus: 3000, p_break: 600 }), /Only the host/);
+  const st = await H.rpc('set_room_timer', { p_focus: 3000, p_break: 600 });
+  assert.deepEqual([st.focus_seconds, st.break_seconds, st.custom_timer], [3000, 600, true]);
+  await H.rpc('set_ready', { p_ready: true }); await J.rpc('set_ready', { p_ready: true });  // everyone ready: starts by itself
+  assert.equal(sql(`select string_agg(distinct planned_seconds::text, ',') from focus_sessions where room_code = '${code}'`), '3000');
+  assert.match(await H.rpcErr('set_room_timer', { p_reset: true }), /between blocks/);
+  // replies: only to a message in the same room
+  const m = await H.sb.from('messages').insert({ room_code: code, user_id: H.id, body: 'hi 👋' }).select('id').single();
+  const r = await J.sb.from('messages').insert({ room_code: code, user_id: J.id, body: 'hey 😄', reply_to: m.data.id }).select('reply_to').single();
+  assert.equal(r.data.reply_to, m.data.id);
+  const other = await K.rpc('create_room', { p_name: 'Kai' });
+  const bad = await K.sb.from('messages').insert({ room_code: other, user_id: K.id, body: 'x', reply_to: m.data.id });
+  assert.ok(bad.error, 'cannot reply to a message from another room');
+  for (const u of [H, J, K]) await u.rpc('leave_room');
+});

@@ -40,6 +40,7 @@
     return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - dow) - IST;
   };
   LI.weekEnd = function (now) { return LI.weekStart(now) + 7 * 864e5 };
+  LI.PRESETS = [[25, 5], [30, 10], [50, 10], [60, 15], [90, 20], [120, 20]];  // [focus, break] minutes
   LI.hm = function (min) { min = Math.round(min || 0); var h = Math.floor(min / 60), m = min % 60; return h ? h + 'h' + (m ? ' ' + m + 'm' : '') : m + 'm' };
 
   // ---- sharing ----
