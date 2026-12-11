@@ -49,7 +49,7 @@ let ov=null, link=null, tab='friends', open=null, busy=false, chs=[];
 const q=new URLSearchParams(location.search);
 if(q.get('invite'))tab='invites';if(q.get('tab'))tab=q.get('tab');
 
-const tierLine=f=>{if(!f.shares)return '<span class="sub" style="margin:0">Not sharing stats</span>';const t=Rank.tierOf(f.tier_minutes);
+const tierLine=f=>{if(!f.shares)return '<span class="sub" style="margin:0">Not sharing stats</span>';const t=Rank.tierOf(f.tier_minutes,f.special);
   return `${Rank.badge(t,22)}<b style="color:${t.color}">${t.name}</b>${f.level?' · ⭐ Lv '+f.level:''} · 🔥 ${f.streak}-day streak · ${LI.hm(f.week_minutes)} this week`};
 const avatar=(n,c)=>`<span class="av" style="background:${c||'var(--them)'}" aria-hidden="true">${esc((n||'?').trim().charAt(0).toUpperCase())}</span>`;
 
@@ -85,7 +85,7 @@ function friendsTab(){
     <div class="acts"><button class="g" data-can="${r.id}">Cancel request</button></div></div>`)}
   h+=`<h2>Your friends${ov.friends.length?' · '+ov.friends.length:''}</h2>`;
   if(!ov.friends.length)h+='<div class="card empty">No friends yet. Add someone by username or send them your link. 🌱</div>';
-  ov.friends.forEach(f=>{const t=f.shares?Rank.tierOf(f.tier_minutes):null,isOpen=open===f.user_id;
+  ov.friends.forEach(f=>{const t=f.shares?Rank.tierOf(f.tier_minutes,f.special):null,isOpen=open===f.user_id;
     h+=`<div class="card"><div class="f">${avatar(f.name,t&&t.color)}<div><b>${esc(f.name)}</b> <span class="u">${f.username?'@'+esc(f.username):''}</span>
       <div class="line">${tierLine(f)}</div>
       <div class="acts"><button class="cta" data-inv="${f.user_id}" aria-expanded="${isOpen}">Invite to study</button><button class="g" data-rm="${f.user_id}">Remove</button></div>

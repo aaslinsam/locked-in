@@ -39,7 +39,7 @@ section.card{padding:22px;margin-bottom:16px;scroll-margin-top:100px}
 {
 const $=s=>document.querySelector(s),esc=LI.esc,ea=LI.ea,hm=LI.hm;let me,prof,ov;
 
-function render(){const P=LI.progress,c=ov&&ov.me||{},t=Rank.tierOf(c.tier_minutes||0),
+function render(){const P=LI.progress,c=ov&&ov.me||{},t=Rank.tierOf(c.tier_minutes||0,c.special),
   F=Math.round((prof.focus_seconds||prof.default_focus)/60),B=Math.round((prof.break_seconds||prof.default_break)/60),
   cur=F+'/'+B,pre=LI.PRESETS.some(([f,b])=>f+'/'+b===cur),tz=Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):[prof.tz];
   if(!tz.includes(prof.tz))tz.unshift(prof.tz);

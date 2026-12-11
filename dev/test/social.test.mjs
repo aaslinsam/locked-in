@@ -407,3 +407,19 @@ test('11. chat images: room members only, gone with the message', async () => {
   for (const u of [H, J, K]) await u.rpc('leave_room');  // last one out deletes the room and its messages
   assert.ok((await bucket(H).createSignedUrl(path, 60)).error, 'gone with the room');
 });
+
+test('12. special rank shows wherever a rank does', async () => {
+  const [P, Q] = await Promise.all([user('pia', 'Pia Lane'), user('quin', 'Quin Ash')]);
+  await P.rpc('set_username', { p_username: P.uname });
+  await Q.rpc('send_friend_request', { p_username: P.uname });
+  await P.rpc('respond_friend_request', { p_id: (await P.rpc('friends_overview')).incoming[0].id, p_accept: true });
+  await P.sb.from('study_data').upsert({ user_id: P.id, board_name: 'Pia' });
+  sql(`update profiles set special_rank = 'cutie' where user_id = '${P.id}'`);
+  assert.equal((await Q.rpc('friends_overview')).friends.find(f => f.user_id === P.id).special, 'cutie');
+  assert.equal((await Q.rpc('friends_leaderboard')).find(r => r.user_id === P.id).special, 'cutie');
+  assert.equal((await Q.rpc('leaderboard', { p_limit: 200 })).find(r => r.name === 'Pia').special, 'cutie');
+  assert.equal((await P.rpc('my_progress')).special, 'cutie');
+  assert.equal((await Q.rpc('my_progress')).special, null);
+  assert.equal(sql(`select count(*) from profiles where special_rank is not null and user_id <> '${P.id}'`), '0');
+  assert.ok((await P.rpcErr('special_of', { p_user: P.id })) !== null, 'internal function is not callable');
+});

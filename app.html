@@ -239,11 +239,11 @@ function streakInfo(m){var d=new Date();d.setHours(0,0,0,0);var today=m[key(d)]|
   var miss=0;if(!today){var b=new Date(d);while(!m[key(b)]&&miss<30){miss++;b.setDate(b.getDate()-1)}if(miss>=30&&!Object.keys(m).length)miss=0}
   return{today:today,streak:s,miss:miss}}// miss = days since you last studied (1 = yesterday was your last day)
 var LASTTIER=-1;
-function rankCard(){var n=0;S.topics.forEach(function(t){n+=sumMins(t.sessions)});var min=n+(LI.progress&&LI.progress.god?599940:0),t=Rank.tierOf(min);
+function rankCard(){var n=0;S.topics.forEach(function(t){n+=sumMins(t.sessions)});var min=n+(LI.progress&&LI.progress.god?599940:0),t=Rank.tierOf(min,LI.progress&&LI.progress.special);
   if(LASTTIER>=0&&t.idx>LASTTIER&&window.toast)toast('Ranked up to '+t.name+'! 🎉');LASTTIER=t.idx;
   return '<div class="card rank"><div class="rb">'+Rank.badge(t,92)+'</div><div><p class="lv" style="color:'+t.color+'">'+t.name+'</p><div class="sub" style="margin:0">'+hm(min)+' locked in</div>'+
     '<div class="xp" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(t.pct)+'"><i style="width:'+t.pct+'%;background:'+t.color+'"></i></div>'+
-    '<div class="sub" style="margin:0">'+(t.next?hm(t.next.at-min)+' more to <b>'+t.next.name+'</b>':(t.metal==='God'?'Highest rank there is. 👑':'Top rank. You made it to Diamond 3 💎'))+'</div></div>'+
+    '<div class="sub" style="margin:0">'+(t.next?hm(t.next.at-min)+' more to <b>'+t.next.name+'</b>':(t.metal==='God'?'Highest rank there is. 👑':t.metal==='Cutie'?'One of a kind. 💖':'Top rank. You made it to Diamond 3 💎'))+'</div></div>'+
     '<a class="btn wr" href="leaderboard.html">🏆 Ranking</a></div>'}
 
 /* ---------- weekly goal (resets Monday 00:00 India time, like the friends ranking) ---------- */

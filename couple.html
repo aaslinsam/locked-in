@@ -200,7 +200,7 @@ function person(m){
   const s=sum[m.user_id]||{shares:false},mine=m.user_id===me.id,col=mine?'var(--me)':'var(--them)';
   if(!s.shares)return `<section class="card" aria-label="${esc(m.display_name)}"><div class="who"><span class="dot" style="background:${col}"></span><b>${esc(m.display_name)}</b></div><p class="sub">${esc(m.display_name)} keeps their stats private. You can still study and chat together.</p></section>`;
   const now=new Date();now.setHours(0,0,0,0);const c=cal[m.user_id]||(cal[m.user_id]={y:now.getFullYear(),m:now.getMonth()});
-  const first=new Date(c.y,c.m,1),dim=new Date(c.y,c.m+1,0).getDate(),t=Rank.tierOf(s.tier_minutes);
+  const first=new Date(c.y,c.m,1),dim=new Date(c.y,c.m+1,0).getDate(),t=Rank.tierOf(s.tier_minutes,s.special);
   let g=['S','M','T','W','T','F','S'].map(w=>`<div class="wd" aria-hidden="true">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
   for(let d=1;d<=dim;d++){const dd=new Date(c.y,c.m,d),n=(s.days||{})[dkey(dd)]||0,em=n===0?'':n<2?'🌱':n<4?'🌿':n<6?'🌷':'🌻';
     g+=`<div class="d${dd.getTime()===now.getTime()?' tdy':''}" title="${n} session${n===1?'':'s'}"><span>${d}</span>${em?`<em>${em}</em>`:''}</div>`}
