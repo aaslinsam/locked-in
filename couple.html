@@ -53,6 +53,8 @@ a{color:var(--ac);font-weight:600}
 .m.hl{outline:2px solid var(--ac)}
 #rbar{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--mut);padding:6px 8px;margin-bottom:6px;border-left:3px solid var(--ac);background:var(--well);border-radius:8px}#rbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #emo{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px;margin-bottom:6px;background:var(--well);border-radius:12px}#emo button{background:none;border:0;font-size:1.3rem;padding:4px;border-radius:8px;cursor:pointer}#emo button:hover,#emo button:focus-visible{background:var(--card)}
+.m .ci{display:block;max-width:100%;max-height:260px;border-radius:10px;margin:4px 0;background:var(--well);min-height:60px;min-width:80px;object-fit:contain}
+#att{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--mut);padding:6px 8px;margin-bottom:6px;background:var(--well);border-radius:8px}#att img{width:48px;height:48px;object-fit:cover;border-radius:8px}#att span{flex:1}
 .chatf{display:flex;gap:6px}.chatf input{flex:1;min-width:0}.chatf .eb{min-width:46px;padding:0 10px;font-size:1.2rem}
 .empty{color:var(--mut);text-align:center;margin:auto;font-size:.92rem}
 .timer{margin-bottom:16px}
@@ -87,7 +89,7 @@ async function load(){
   if(r.error)return fail(r.error);
   members=r.data;room=members.length?members[0].room_code:null;
   if(!room){stopLive();st=null;return lobby()}
-  const [s,m]=await Promise.all([sb.rpc('room_summary'),sb.from('messages').select('id,user_id,body,created_at,reply_to').eq('room_code',room).order('created_at',{ascending:false}).limit(100)]);
+  const [s,m]=await Promise.all([sb.rpc('room_summary'),sb.from('messages').select('id,user_id,body,created_at,reply_to,image_path').eq('room_code',room).order('created_at',{ascending:false}).limit(100)]);
   if(s.error)return fail(s.error);if(m.error)return fail(m.error);
   sum={};(s.data||[]).forEach(x=>sum[x.user_id]=x);msgs=m.data.reverse();
   await loadState(true);dash();live()}
@@ -224,8 +226,8 @@ function dash(){
     <section class="card timer" id="timer" aria-label="Shared timer"></section>
     <div class="layout"><div><div class="people" id="people"></div>${grp&&!full?'<section class="card" id="ginv" style="margin-top:16px"></section>':''}</div>
       <section class="card chat" aria-label="Chat"><h2>Messages</h2><div id="msgs" aria-live="polite"></div>
-        <div id="rbar" hidden></div><div id="emo" hidden role="group" aria-label="Emoji">${EMO.map(e=>`<button type="button" class="plain" aria-label="${e}">${e}</button>`).join('')}</div>
-        <form class="chatf" id="sf"><button type="button" class="g eb" id="eb" aria-label="Add emoji" aria-expanded="false" aria-controls="emo">😊</button><input id="say" maxlength="500" placeholder="${others.length?'Write a message…':'Others can read this once they join'}" aria-label="Message" autocomplete="off"><button>Send</button></form></section></div>
+        <div id="rbar" hidden></div><div id="att" hidden></div><div id="emo" hidden role="group" aria-label="Emoji">${EMO.map(e=>`<button type="button" class="plain" aria-label="${e}">${e}</button>`).join('')}</div>
+        <form class="chatf" id="sf"><button type="button" class="g eb" id="eb" aria-label="Add emoji" aria-expanded="false" aria-controls="emo">😊</button><button type="button" class="g eb" id="pb2" aria-label="Add a photo">📷</button><input type="file" id="pf" accept="image/*" hidden><input id="say" maxlength="500" placeholder="${others.length?'Write a message…':'Others can read this once they join'}" aria-label="Message" autocomplete="off"><button>Send</button></form></section></div>
     <p class="err" id="err" role="alert"></p>`;
   document.querySelectorAll('[data-inbox]').forEach(LI.badge);
   $('#say').value=draft;if(focus)$('#say').focus();paintChat(true);paintPeople();paintTimer();groupInvites();
@@ -236,15 +238,40 @@ function dash(){
   $('#emo').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=$('#say'),a=i.selectionStart??i.value.length,z=i.selectionEnd??a;
     i.value=(i.value.slice(0,a)+b.textContent+i.value.slice(z)).slice(0,500);i.focus();i.setSelectionRange(a+b.textContent.length,a+b.textContent.length)};
   $('#emo').onkeydown=e=>{if(e.key==='Escape'){$('#emo').hidden=true;$('#eb').setAttribute('aria-expanded','false');$('#eb').focus()}};
-  $('#sf').onsubmit=async e=>{e.preventDefault();const i=$('#say'),body=i.value.trim();if(!body)return;i.value='';const rt=replyTo;setReply(null);$('#emo').hidden=true;
-    const r=await sb.from('messages').insert({room_code:room,user_id:me.id,body,reply_to:rt}).select('id,user_id,body,created_at,reply_to').single();
-    if(r.error){i.value=body;setReply(rt);return fail(r.error)}if(!msgs.some(x=>x.id===r.data.id)){msgs.push(r.data);paintChat(true)}}
-  setReply(replyTo)}
+  $('#pb2').onclick=()=>$('#pf').click();
+  $('#pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{setAttach(await shrink(f))}catch(err){toast(err.message,true)}};
+  $('#sf').onsubmit=async e=>{e.preventDefault();const i=$('#say'),body=i.value.trim(),img=pending;if(!body&&!img)return;
+    const btn=e.submitter;if(btn)btn.disabled=true;i.value='';const rt=replyTo;setReply(null);setAttach(null);$('#emo').hidden=true;
+    let image_path=null;
+    if(img){image_path=room+'/'+crypto.randomUUID()+'.'+img.ext;const u=await sb.storage.from('chat-images').upload(image_path,img.blob,{contentType:img.blob.type});
+      if(u.error){if(btn)btn.disabled=false;i.value=body;setReply(rt);setAttach(img);return toast('Could not upload the photo: '+u.error.message,true)}}
+    const r=await sb.from('messages').insert({room_code:room,user_id:me.id,body,reply_to:rt,image_path}).select('id,user_id,body,created_at,reply_to,image_path').single();
+    if(btn&&btn.isConnected)btn.disabled=false;
+    if(r.error){i.value=body;setReply(rt);setAttach(img);return fail(r.error)}if(!msgs.some(x=>x.id===r.data.id)){msgs.push(r.data);paintChat(true)}}
+  setReply(replyTo);setAttach(pending)}
+// photos: resized to at most 1600 px and re-saved as JPEG in the browser (smaller, and it drops hidden data such as GPS location); GIFs stay animated
+let pending=null;const urls={};
+async function shrink(f){if(!/^image\//.test(f.type))throw new Error('That file is not an image');
+  if(f.type==='image/gif'){if(f.size>5242880)throw new Error('GIFs can be up to 5 MB');return{blob:f,ext:'gif',url:URL.createObjectURL(f)}}
+  const bmp=await createImageBitmap(f).catch(()=>{throw new Error('This image format is not supported here')}),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),
+    c=Object.assign(document.createElement('canvas'),{width:Math.round(bmp.width*k),height:Math.round(bmp.height*k)}),g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+  const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.85));if(!blob||blob.size>5242880)throw new Error('This image is too large');
+  return{blob,ext:'jpg',url:URL.createObjectURL(blob)}}
+function setAttach(a){if(pending&&pending!==a)URL.revokeObjectURL(pending.url);pending=a;const bar=$('#att');if(!bar)return;bar.hidden=!a;bar.replaceChildren();if(!a)return;
+  const im=document.createElement('img'),t=document.createElement('span'),x=document.createElement('button');im.src=a.url;im.alt='';
+  t.textContent='📷 Photo ready · add a caption or just send';x.type='button';x.className='plain';x.textContent='✕';x.setAttribute('aria-label','Remove photo');x.style.cssText='background:none;border:0;cursor:pointer;color:inherit';
+  x.onclick=()=>setAttach(null);bar.append(im,t,x)}
+// private bucket: short-lived signed links, fetched in one batch for the photos on screen
+async function signImgs(){const need=[...new Set(msgs.filter(x=>x.image_path&&!(x.image_path in urls)).map(x=>x.image_path))];if(!need.length)return;
+  need.forEach(p=>urls[p]='');  // asked once; a failed link shows the alt text instead of retrying in a loop
+  const r=await sb.storage.from('chat-images').createSignedUrls(need,3600);if(r.error)return;
+  r.data.forEach(d=>{if(d.signedUrl)urls[d.path]=d.signedUrl});const box=$('#msgs'),atEnd=box&&box.scrollHeight-box.scrollTop-box.clientHeight<40;paintChat(atEnd)}
 const EMO=['😀','😂','🥲','😍','🤩','😎','🤓','😴','🤯','😤','🥳','🙏','👍','👏','💪','🔥','✨','💯','❤️','🎉','📚','✍️','☕','🍕','🌸','🌱','⏰','✅','🤝','👀','🧠','🫡'];
 const who=id=>id===me.id?'You':(members.find(m=>m.user_id===id)||{}).display_name||'Someone who left';
 function setReply(id){replyTo=id&&msgs.some(x=>x.id===id)?id:null;const bar=$('#rbar');if(!bar)return;bar.hidden=!replyTo;bar.replaceChildren();if(!replyTo)return;
   const m=msgs.find(x=>x.id===replyTo),t=document.createElement('span'),x=document.createElement('button');
-  t.textContent='↩ Replying to '+who(m.user_id)+': '+m.body;x.type='button';x.className='plain';x.textContent='✕';x.setAttribute('aria-label','Cancel reply');x.style.cssText='background:none;border:0;cursor:pointer;color:inherit';
+  t.textContent='↩ Replying to '+who(m.user_id)+': '+(m.body||'📷 Photo');x.type='button';x.className='plain';x.textContent='✕';x.setAttribute('aria-label','Cancel reply');x.style.cssText='background:none;border:0;cursor:pointer;color:inherit';
   x.onclick=()=>{setReply(null);$('#say').focus()};bar.append(t,x)}
 function paintChat(bottom){const box=$('#msgs');if(!box)return;box.replaceChildren();
   if(!msgs.length){const p=document.createElement('p');p.className='empty';p.textContent='No messages yet. Say hi or leave a note for later.';box.append(p);return}
@@ -252,9 +279,13 @@ function paintChat(bottom){const box=$('#msgs');if(!box)return;box.replaceChildr
     rp.type='button';rp.className='rp plain';rp.textContent='↩';rp.title='Reply';rp.setAttribute('aria-label','Reply to '+who(x.user_id));rp.onclick=()=>{setReply(x.id);$('#say').focus()};
     s.textContent=who(x.user_id)+' · '+new Date(x.created_at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     d.append(rp,s);
-    if(x.reply_to){const o=msgs.find(y=>y.id===x.reply_to),q=document.createElement('span');q.className='q';q.textContent=o?who(o.user_id)+': '+o.body:'an earlier message';
+    if(x.reply_to){const o=msgs.find(y=>y.id===x.reply_to),q=document.createElement('span');q.className='q';q.textContent=o?who(o.user_id)+': '+(o.body||'📷 Photo'):'an earlier message';
       if(o)q.onclick=()=>{const t=$('#msg-'+o.id);if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.classList.add('hl');setTimeout(()=>t.classList.remove('hl'),1500)}};d.append(q)}
-    d.append(document.createTextNode(x.body));box.append(d)});
+    if(x.image_path){const a=document.createElement('a'),im=document.createElement('img');im.className='ci';im.alt='Photo from '+who(x.user_id);
+      if(urls[x.image_path]){im.src=urls[x.image_path];a.href=urls[x.image_path];a.target='_blank';a.rel='noopener'}
+      im.onload=()=>{if(bottom)box.scrollTop=box.scrollHeight};a.append(im);d.append(a)}
+    if(x.body)d.append(document.createTextNode(x.body));box.append(d)});
+  signImgs();
   if(bottom)box.scrollTop=box.scrollHeight}
 
 /* ---- arriving from an invite: accept (if asked), then join; ask before leaving another room ---- */

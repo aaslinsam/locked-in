@@ -385,3 +385,25 @@ test('10. custom session lengths, room timer, chat replies', async () => {
   assert.ok(bad.error, 'cannot reply to a message from another room');
   for (const u of [H, J, K]) await u.rpc('leave_room');
 });
+
+test('11. chat images: room members only, gone with the message', async () => {
+  const [H, J, K] = await Promise.all([user('hal', 'Hal Moss'), user('jan', 'Jan Roe'), user('kim', 'Kim Vo')]);
+  const code = await H.rpc('create_room', { p_name: 'Hal' });
+  await J.rpc('join_room', { p_code: code, p_name: 'Jan' });
+  const kroom = await K.rpc('create_room', { p_name: 'Kim' });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const path = `${code}/${crypto.randomUUID()}.png`, bucket = u => u.sb.storage.from('chat-images');
+  assert.equal((await bucket(H).upload(path, png, { contentType: 'image/png' })).error, null);
+  assert.ok((await bucket(K).upload(`${code}/${crypto.randomUUID()}.png`, png, { contentType: 'image/png' })).error, 'outsider cannot upload into the room');
+  assert.ok((await bucket(H).createSignedUrl(path, 60)).error, 'not visible before a message points at it');
+  const msg = await H.sb.from('messages').insert({ room_code: code, user_id: H.id, body: '', image_path: path }).select('id').single();
+  assert.equal(msg.error, null);
+  assert.ok((await J.sb.from('messages').insert({ room_code: code, user_id: J.id, body: '' })).error, 'empty text needs an image');
+  assert.ok((await K.sb.from('messages').insert({ room_code: kroom, user_id: K.id, body: 'x', image_path: path })).error, 'cannot point at another room\'s image');
+  const url = await bucket(J).createSignedUrl(path, 60);
+  assert.equal(url.error, null);
+  assert.equal((await fetch(url.data.signedUrl)).status, 200);
+  assert.ok((await bucket(K).createSignedUrl(path, 60)).error, 'outsider cannot open it');
+  for (const u of [H, J, K]) await u.rpc('leave_room');  // last one out deletes the room and its messages
+  assert.ok((await bucket(H).createSignedUrl(path, 60)).error, 'gone with the room');
+});
