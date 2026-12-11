@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Friends · Locked In</title>
+<script src="theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="rank.js"></script>
+<script src="social.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+main{max-width:860px;margin:0 auto;padding:20px 16px 120px}
+h1{font-size:clamp(1.8rem,5vw,2.4rem);line-height:1.1;margin:0}h2{font-size:1.05rem;margin:22px 0 10px}
+.sub{color:var(--mut);margin:4px 0 0;font-size:.92rem}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.card{padding:20px;margin-bottom:12px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+input{flex:1;min-width:0}
+label{font-weight:700;font-size:.9rem}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 14px}
+.tabs button{background:var(--card);color:var(--fg);border:0;border-radius:99px;padding:10px 14px;min-height:44px;font-weight:800;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ac);color:#fff}
+.f{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start}
+.av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#1F2937;font-size:1.2rem}
+.f b{font-size:1.05rem;color:var(--fg)}.f .u{color:var(--mut);font-size:.88rem}
+.line{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;color:var(--fg);font-size:.95rem}
+.line svg{flex:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button,.acts a{min-height:44px}
+.pick{margin-top:12px;padding:14px;border-radius:12px;background:var(--well);display:grid;gap:10px}
+.empty{color:var(--mut);text-align:center;padding:18px}
+.inv{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.inv>.f{flex:1 1 220px!important}
+.st{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:99px;background:var(--well);color:var(--mut)}
+.st.ok{color:var(--ac)}.st.warn{color:var(--bk)}
+.bar{height:10px;border-radius:9px;background:var(--well);overflow:hidden;margin:4px 0 2px}.bar i{display:block;height:100%;border-radius:9px;background:var(--ac)}
+.pm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-top:10px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input{flex:none;width:20px;min-height:20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mine{box-shadow:inset 0 0 0 2px var(--ac)}
+.err{color:var(--red);min-height:1.2em;margin:6px 0 0;font-size:.92rem}
+@media(max-width:560px){.grid2{grid-template-columns:minmax(0,1fr)}.card{padding:16px}}
+</style></head>
+<body><main id="app"><p class="sub" role="status"><span class="spin" aria-hidden="true"></span> Loading your friends…</p></main>
+<script>
+{
+const $=s=>document.querySelector(s), esc=LI.esc, ea=LI.ea;
+let ov=null, link=null, tab='friends', open=null, busy=false, chs=[];
+const q=new URLSearchParams(location.search);
+if(q.get('invite'))tab='invites';if(q.get('tab'))tab=q.get('tab');
+
+const tierLine=f=>{if(!f.shares)return '<span class="sub" style="margin:0">Not sharing stats</span>';const t=Rank.tierOf(f.tier_minutes);
+  return `${Rank.badge(t,22)}<b style="color:${t.color}">${t.name}</b>${f.level?' · ⭐ Lv '+f.level:''} · 🔥 ${f.streak}-day streak · ${LI.hm(f.week_minutes)} this week`};
+const avatar=(n,c)=>`<span class="av" style="background:${c||'var(--them)'}" aria-hidden="true">${esc((n||'?').trim().charAt(0).toUpperCase())}</span>`;
+
+async function load(){
+  try{[ov,link]=await Promise.all([LI.rpc('friends_overview'),LI.rpc('my_friend_link')]);chs=await LI.rpc('my_challenges')}
+  catch(e){$('#app').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><button class="g" onclick="location.reload()">Try again</button></div>`;return}
+  paint()}
+function act(btn,fn,ok){return async()=>{if(busy)return;busy=true;const t=btn&&btn.innerHTML;if(btn){btn.disabled=true;btn.innerHTML='<span class="spin" aria-hidden="true"></span>'}
+  try{const r=await fn();if(ok)toast(typeof ok==='function'?ok(r):ok)}catch(e){toast(e.message,true)}
+  busy=false;if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=t}await load();LI.refreshInbox()}}
+
+function header(){const c=LI.counts;
+  return `<div class="row sp"><div><h1>Friends 👯</h1><p class="sub">Study with people you know. Only accepted friends see your stats, and only if you share them.</p></div>
+    </div>
+    <div class="tabs" role="tablist">${[['friends','Friends',c.requests],['invites','Invites',c.invites+c.starting],['challenges','Challenges',c.challenges],['settings','Settings',0]].map(([k,l,n])=>
+      `<button class="plain" role="tab" id="t-${k}" aria-selected="${tab===k}" aria-controls="panel" data-tab="${k}">${l}${n?` <span class="nbadge" aria-label="${n} new">${n}</span>`:''}</button>`).join('')}</div>`}
+
+function paint(){
+  const me=ov.me;let h=header()+'<section id="panel" role="tabpanel" aria-labelledby="t-'+tab+'">'+linkBox();
+  if(!me.username)h+=`<div class="card mine"><h2 style="margin-top:0">Pick your @username</h2><p class="sub">Friends add you by it. 3–20 letters, numbers or _ (not case sensitive). This is separate from your World Ranking nickname.</p>
+    <form class="row" id="unf" style="margin-top:12px"><input id="un" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="username" required><button class="cta">Save</button></form></div>`;
+  if(tab==='friends')h+=friendsTab();else if(tab==='invites')h+=invitesTab();else if(tab==='challenges')h+=challengesTab();else h+=settingsTab();
+  $('#app').innerHTML=h+'</section>';wire();handleLink()}
+
+function friendsTab(){
+  const url=new URL('friends.html?add='+link,location.href).href,me=ov.me;
+  let h=`<div class="grid2"><div class="card"><h2 style="margin-top:0">Add by username</h2><form class="row" id="addf"><input id="addu" maxlength="21" placeholder="@friend" aria-label="Friend's username" autocomplete="off" required><button class="cta">Add</button></form></div>
+    <div class="card"><h2 style="margin-top:0">Your friend link</h2><p class="sub" style="margin:0 0 10px">Anyone who opens it can add you straight away. Reset it to stop old copies working.</p>
+      <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${ea(LI.whatsapp(url,'Study with me on Locked In:'))}">WhatsApp</a><button class="g" id="shr">Share…</button><button class="g" id="cpy">Copy link</button><button class="g" id="rst">Reset link</button></div></div></div>`;
+  if(ov.incoming.length){h+='<h2>Requests for you</h2>';ov.incoming.forEach(r=>h+=`<div class="card inv"><div class="f" style="flex:1">${avatar(r.name)}<div><b>${esc(r.name)}</b><div class="u">${r.username?'@'+esc(r.username):''} · ${LI.when(r.at)}</div></div></div>
+    <div class="acts"><button class="cta" data-acc="${r.id}">Accept</button><button class="g" data-dec="${r.id}">Decline</button></div></div>`)}
+  if(ov.outgoing.length){h+='<h2>Waiting for them</h2>';ov.outgoing.forEach(r=>h+=`<div class="card inv"><div class="f" style="flex:1">${avatar(r.name)}<div><b>${esc(r.name)}</b><div class="u">${r.username?'@'+esc(r.username):''} · sent ${LI.when(r.at)}</div></div></div>
+    <div class="acts"><button class="g" data-can="${r.id}">Cancel request</button></div></div>`)}
+  h+=`<h2>Your friends${ov.friends.length?' · '+ov.friends.length:''}</h2>`;
+  if(!ov.friends.length)h+='<div class="card empty">No friends yet. Add someone by username or send them your link. 🌱</div>';
+  ov.friends.forEach(f=>{const t=f.shares?Rank.tierOf(f.tier_minutes):null,isOpen=open===f.user_id;
+    h+=`<div class="card"><div class="f">${avatar(f.name,t&&t.color)}<div><b>${esc(f.name)}</b> <span class="u">${f.username?'@'+esc(f.username):''}</span>
+      <div class="line">${tierLine(f)}</div>
+      <div class="acts"><button class="cta" data-inv="${f.user_id}" aria-expanded="${isOpen}">Invite to study</button><button class="g" data-rm="${f.user_id}">Remove</button></div>
+      ${isOpen?`<div class="pick" id="pick"><div class="acts"><button class="cta" data-now="${f.user_id}">Study now</button><button class="g" data-later="${f.user_id}">Schedule for later</button></div>
+        <form id="schf" class="row" hidden><label for="when" class="sub" style="margin:0;flex-basis:100%">When (your time, ${esc(LI.tz())})</label><input id="when" type="datetime-local" required><input id="note" maxlength="140" placeholder="Note (optional)" aria-label="Note"><button class="cta">Send invite</button></form></div>`:''}
+      </div></div></div>`});
+  return h}
+
+function invitesTab(){
+  const now=Date.now(),L=LI.invites.slice().sort((a,b)=>(a.status==='pending'||a.status==='accepted'?0:1)-(b.status==='pending'||b.status==='accepted'?0:1)||new Date(a.starts_at)-new Date(b.starts_at));
+  if(!L.length)return '<div class="card empty">No study invites yet. Open a friend\'s card and choose <b>Invite to study</b>.</div>';
+  return L.map(i=>{const who=i.incoming?i.from_name:i.to_name,start=new Date(i.starts_at).getTime(),live=i.status==='accepted'&&now>=start-10*60000&&now<new Date(i.expires_at).getTime();
+    const cls={pending:'warn',accepted:'ok'}[i.status]||'',hl=q.get('invite')===i.id?' mine':'';
+    let acts='';
+    if(i.incoming&&i.status==='pending')acts+=i.kind==='now'?`<a class="btn" href="couple.html?invite=${i.id}&accept=1">Accept & join</a>`:`<button class="cta" data-iacc="${i.id}">Accept</button>`;
+    if(i.incoming&&i.status==='pending')acts+=`<button class="g" data-idec="${i.id}">Decline</button>`;
+    if(live||(i.status==='accepted'&&i.kind==='now'))acts+=`<a class="btn" href="couple.html?invite=${i.id}">Join</a>`;
+    if(i.kind==='scheduled'&&['pending','accepted'].includes(i.status))acts+=`<button class="g" data-ics="${i.id}">Add to calendar</button>`;
+    if((!i.incoming&&['pending','accepted'].includes(i.status))||(i.incoming&&i.status==='accepted'))acts+=`<button class="g" data-ican="${i.id}">Cancel</button>`;
+    return `<div class="card inv${hl}"><div style="flex:1;min-width:220px"><div class="row"><span class="st ${cls}">${esc(i.status)}</span><b>${i.incoming?esc(who)+' invited you':'You invited '+esc(who)}</b></div>
+      <div class="sub">${i.kind==='now'?'Study now · sent '+LI.when(i.created_at)+(i.status==='pending'?' · expires '+new Date(i.expires_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''):'📅 '+LI.when(start)+' your time'}${i.group?' · group room':''}</div>
+      ${i.note?`<div class="sub">“${esc(i.note)}”</div>`:''}</div><div class="acts">${acts}</div></div>`}).join('')}
+
+function challengesTab(){
+  const now=new Date(),d=n=>{const x=new Date(now.getTime()+n*864e5);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,16)};
+  let h=`<details class="card"${chs.length?'':' open'}><summary style="cursor:pointer;font-weight:800">Start a private challenge</summary>
+    <form id="chf" style="display:grid;gap:10px;margin-top:12px"><label for="cht">Name</label><input id="cht" maxlength="60" required placeholder="Exam week grind">
+    <div class="grid2"><div><label for="chm">Goal</label><div class="row"><input id="chn" type="number" min="1" max="100000" value="10" required aria-label="Target" style="max-width:120px"><select id="chm" aria-label="Measure"><option value="sessions">sessions</option><option value="minutes">focus minutes</option></select></div></div>
+    <div><label>Friends</label><div style="display:grid;gap:6px;margin-top:6px">${ov.friends.length?ov.friends.map(f=>`<label class="chk"><input type="checkbox" value="${f.user_id}">${esc(f.name)}</label>`).join(''):'<span class="sub">Add friends first.</span>'}</div></div></div>
+    <div class="grid2"><div><label for="chs">Starts</label><input id="chs" type="datetime-local" required value="${d(0)}" style="width:100%"></div><div><label for="che">Ends</label><input id="che" type="datetime-local" required value="${d(7)}" style="width:100%"></div></div>
+    <p class="sub" style="margin:0">Counts focus sessions recorded live on the server that start and finish inside the window. Offline or imported sessions don't count.</p>
+    <button class="cta">Create challenge</button></form></details>`;
+  if(!chs.length)return h+'<div class="card empty">No challenges yet.</div>';
+  chs.forEach(c=>{const unit=c.metric==='sessions'?'sessions':'min',ended=new Date(c.ends_at)<now,started=new Date(c.starts_at)<=now;
+    h+=`<div class="card"><div class="row sp"><div><b style="font-size:1.1rem">${esc(c.title)}</b><div class="sub">${c.target} ${unit} · ${LI.when(c.starts_at)} → ${LI.when(c.ends_at)} · ${ended?'ended':started?'live':'starts soon'} · by ${c.owner?'you':esc(c.owner_name)}</div></div>
+      <div class="acts">${c.my_status==='invited'?`<button class="cta" data-cja="${c.id}">Join</button><button class="g" data-cjd="${c.id}">Decline</button>`:`<label class="chk"><input type="checkbox" data-cvis="${c.id}"${c.show_progress?' checked':''}>Show my progress</label><button class="g" data-cl="${c.id}">${c.owner?'Delete':'Leave'}</button>`}</div></div>
+      <div class="pm">${c.members.map(m=>{const p=m.progress,pct=p==null?0:Math.min(100,Math.round(100*p/c.target));
+        return `<div><b>${esc(m.name)}${m.is_me?' (you)':''}</b> <span class="sub" style="margin:0">${m.status==='invited'?'invited':p==null?'progress hidden':(c.metric==='sessions'?p+' / '+c.target:LI.hm(p)+' / '+LI.hm(c.target))+(p>=c.target?' 🏁':'')}</span>
+          <div class="bar"><i style="width:${pct}%"></i></div></div><span class="sub" style="margin:0">${p==null?'':pct+'%'}</span>`}).join('')}</div></div>`});
+  return h}
+
+function settingsTab(){const me=ov.me;
+  return `<div class="card"><h2 style="margin-top:0">Profile</h2><form id="pf" style="display:grid;gap:10px">
+      <label for="dn">Name friends see</label><input id="dn" maxlength="40" value="${ea(me.display_name)}">
+      <label for="un2">Username</label><input id="un2" maxlength="21" value="${ea(me.username?'@'+me.username:'')}" placeholder="@username">
+      <button class="cta">Save profile</button></form></div>
+    <div class="card"><h2 style="margin-top:0">Privacy</h2>
+      <label class="chk"><input type="checkbox" id="share"${me.share_stats?' checked':''}>Share my rank, streak and weekly time with friends</label>
+      <p class="sub">Friends never see your topics, notes, links, email or individual sessions. Turn this off to hide your stats from all friends, or remove a friend to cut their access entirely. Your World Ranking listing is separate (see Ranking).</p>
+      <p class="sub">Streaks use your time zone: <b>${esc(me.tz)}</b>. Weekly rankings reset Monday 00:00 India time.</p></div>
+    <div class="card"><h2 style="margin-top:0">Notifications</h2><p class="sub" style="margin:0 0 10px">Get a browser notification when someone invites you or a session is about to start (while Locked In is open).</p>
+      <button class="g" id="ntf">${'Notification' in window&&Notification.permission==='granted'?'Notifications are on':'Turn on notifications'}</button></div>`}
+
+function wire(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;history.replaceState(null,'','friends.html'+(tab==='friends'?'':'?tab='+tab));paint();$('#t-'+tab).focus()});
+  const tl=$('[role=tablist]');tl.onkeydown=e=>{if(!/Arrow(Left|Right)/.test(e.key))return;const b=[...tl.children],i=b.indexOf(document.activeElement);if(i<0)return;b[(i+(e.key==='ArrowRight'?1:b.length-1))%b.length].click()};
+  const on=(sel,fn)=>document.querySelectorAll(sel).forEach(fn);
+  if($('#unf'))$('#unf').onsubmit=e=>{e.preventDefault();act(e.submitter,()=>LI.rpc('set_username',{p_username:$('#un').value}),u=>'You are @'+u)()};
+  if($('#addf'))$('#addf').onsubmit=e=>{e.preventDefault();act(e.submitter,()=>LI.rpc('send_friend_request',{p_username:$('#addu').value}),r=>({sent:'Request sent',accepted:'You are now friends! 🎉',already_sent:'Already sent. Waiting for them.',already_friends:'You are already friends'})[r])()};
+  const url=link&&new URL('friends.html?add='+link,location.href).href;
+  if($('#shr'))$('#shr').onclick=e=>LI.share(url,'Study with me on Locked In:',e.currentTarget);
+  if($('#cpy'))$('#cpy').onclick=e=>LI.copy(url,e.currentTarget);
+  if($('#rst'))$('#rst').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to reset';setTimeout(()=>{b.dataset.sure='';b.textContent='Reset link'},4000);return}act(b,()=>LI.rpc('my_friend_link',{p_reset:true}),'New link made. Old links no longer work.')()};
+  on('[data-acc]',b=>b.onclick=act(b,()=>LI.rpc('respond_friend_request',{p_id:b.dataset.acc,p_accept:true}),'You are now friends! 🎉'));
+  on('[data-dec]',b=>b.onclick=act(b,()=>LI.rpc('respond_friend_request',{p_id:b.dataset.dec,p_accept:false}),'Request declined'));
+  on('[data-can]',b=>b.onclick=act(b,()=>LI.rpc('cancel_friend_request',{p_id:b.dataset.can}),'Request cancelled'));
+  on('[data-rm]',b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remove'}},4000);return}
+    act(b,()=>LI.rpc('remove_friend',{p_user:b.dataset.rm}),'Friend removed. They can no longer see your stats.')()});
+  on('[data-inv]',b=>b.onclick=()=>{open=open===b.dataset.inv?null:b.dataset.inv;paint();const p=$('#pick button');if(p)p.focus()});
+  on('[data-now]',b=>b.onclick=act(b,()=>LI.rpc('send_invite',{p_to:b.dataset.now}),'Invite sent. You\'ll get a banner when they accept.'));
+  on('[data-later]',b=>b.onclick=()=>{const f=$('#schf');f.hidden=false;const d=new Date(Date.now()+3600e3);d.setMinutes(0,0,0);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('#when').value=d.toISOString().slice(0,16);$('#when').min=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);$('#when').focus()});
+  if($('#schf'))$('#schf').onsubmit=e=>{e.preventDefault();const t=new Date($('#when').value);if(isNaN(t))return toast('Pick a date and time',true);
+    act(e.submitter,()=>LI.rpc('send_invite',{p_to:open,p_starts_at:t.toISOString(),p_note:$('#note').value.trim()||null}),'Scheduled for '+LI.when(t)+'. They\'ll see it in their own time zone.')().then(()=>{open=null;paint()})};
+  on('[data-iacc]',b=>b.onclick=act(b,()=>LI.rpc('respond_invite',{p_id:b.dataset.iacc,p_accept:true}),'Accepted. You\'ll get a reminder and a Join button when it\'s time.'));
+  on('[data-idec]',b=>b.onclick=act(b,()=>LI.rpc('respond_invite',{p_id:b.dataset.idec,p_accept:false}),'Invite declined'));
+  on('[data-ican]',b=>b.onclick=act(b,()=>LI.rpc('cancel_invite',{p_id:b.dataset.ican}),'Invite cancelled'));
+  on('[data-ics]',b=>b.onclick=()=>{const i=LI.invites.find(x=>x.id===b.dataset.ics);LI.ics(i,'Study session with '+(i.incoming?i.from_name:i.to_name)+' (Locked In)')});
+  if($('#chf'))$('#chf').onsubmit=e=>{e.preventDefault();const fr=[...document.querySelectorAll('#chf input[type=checkbox]:checked')].map(x=>x.value);
+    act(e.submitter,()=>LI.rpc('create_challenge',{p_title:$('#cht').value.trim(),p_metric:$('#chm').value,p_target:+$('#chn').value,p_starts_at:new Date($('#chs').value).toISOString(),p_ends_at:new Date($('#che').value).toISOString(),p_friends:fr}),'Challenge created 🏁')()};
+  on('[data-cja]',b=>b.onclick=act(b,()=>LI.rpc('respond_challenge',{p_id:b.dataset.cja,p_accept:true}),'You joined the challenge'));
+  on('[data-cjd]',b=>b.onclick=act(b,()=>LI.rpc('respond_challenge',{p_id:b.dataset.cjd,p_accept:false}),'Challenge declined'));
+  on('[data-cl]',b=>b.onclick=()=>{if(b.dataset.sure!=='1'){const was=b.textContent;b.dataset.sure='1';b.textContent='Tap again';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent=was}},4000);return}act(b,()=>LI.rpc('leave_challenge',{p_id:b.dataset.cl}),'Done')()});
+  on('[data-cvis]',b=>b.onchange=()=>act(null,()=>LI.rpc('set_challenge_visibility',{p_id:b.dataset.cvis,p_show:b.checked}),b.checked?'Your progress is visible':'Your progress is hidden')());
+  if($('#pf'))$('#pf').onsubmit=e=>{e.preventDefault();const u=$('#un2').value.trim().replace(/^@/,'');
+    act(e.submitter,async()=>{await LI.rpc('update_profile',{p_display_name:$('#dn').value});if(u&&u!==ov.me.username)await LI.rpc('set_username',{p_username:u})},'Profile saved')()};
+  if($('#share'))$('#share').onchange=e=>act(null,()=>LI.rpc('update_profile',{p_share_stats:e.target.checked}),e.target.checked?'Friends can see your stats':'Your stats are hidden from friends')();
+  if($('#ntf'))$('#ntf').onclick=async e=>{try{await Notification.requestPermission()}catch(_){}e.currentTarget.textContent=Notification.permission==='granted'?'Notifications are on':'Notifications are blocked in this browser'};
+}
+
+// friend link opened: confirm before adding (kept in state so background refreshes don't wipe it)
+let linkPeek=undefined;
+async function handleLink(){const tok=q.get('add');if(!tok)return;
+  if(linkPeek===undefined){linkPeek=null;try{linkPeek=await LI.rpc('peek_friend_link',{p_token:tok})||{gone:true}}catch(e){linkPeek={err:e.message}}paint();return}
+  if(linkPeek===null||!$('#lkbox'))return;const p=linkPeek;
+  const clear=()=>{q.delete('add');linkPeek=null;history.replaceState(null,'','friends.html');paint()};
+  if($('#lk-y')){$('#lk-y').onclick=e=>act(e.currentTarget,()=>LI.rpc('use_friend_link',{p_token:tok}),r=>r==='already_friends'?'Already friends':'You are now friends with '+p.name+' 🎉')().then(clear);$('#lk-n').onclick=clear;if(!handleLink.focused){handleLink.focused=1;$('#lk-y').focus()}}
+  else if($('#lk-ok'))$('#lk-ok').onclick=clear}
+function linkBox(){const p=linkPeek;if(!q.get('add')||!p)return'';
+  let h;if(p.err)h='<b>'+esc(p.err)+'</b><div class="acts" style="margin-top:10px"><button class="g" id="lk-ok">OK</button></div>';
+  else if(p.gone)h='<b>This friend link was reset or doesn\'t exist.</b><p class="sub">Ask your friend for a fresh link.</p><div class="acts" style="margin-top:10px"><button class="g" id="lk-ok">OK</button></div>';
+  else if(p.is_me)h='<b>This is your own friend link.</b><p class="sub">Send it to a friend so they can add you.</p><div class="acts" style="margin-top:10px"><button class="g" id="lk-ok">OK</button></div>';
+  else if(p.already_friends)h=`<b>You and ${esc(p.name)} are already friends.</b><div class="acts" style="margin-top:10px"><button class="g" id="lk-ok">OK</button></div>`;
+  else h=`<b>Add ${esc(p.name)}${p.username?' (@'+esc(p.username)+')':''} as a friend?</b><p class="sub">You'll see each other's rank, streak and weekly time if you both share them.</p><div class="acts" style="margin-top:10px"><button class="cta" id="lk-y">Add friend</button><button class="g" id="lk-n">Not now</button></div>`;
+  return '<div class="card mine" id="lkbox" role="alertdialog" aria-label="Friend link">'+h+'</div>'}
+
+(async()=>{await LI.requireUser();LI.onInbox(()=>{if(ov&&!busy&&!document.querySelector('#schf:not([hidden]),#chf input:focus,#pf input:focus,#addu:focus'))paint()});LI.startInbox();load()})();
+}
+</script></body></html>

@@ -1,33 +1,34 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Study together · Locked In</title>
 <script src="theme.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="rank.js"></script>
+<script src="social.js"></script>
 <style>
-main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 120px}
 h1{font-size:1.6rem;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
 .sub{color:var(--mut);margin:4px 0 0;font-size:.92rem}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
-button,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
+button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
 button{cursor:pointer;border:0;padding:10px 16px;background:var(--ac);color:#fff;font-weight:600}
 button.g{background:transparent;color:var(--fg);border:1px solid var(--bd)}
 button:disabled{opacity:.6;cursor:wait}
-input{flex:1;padding:10px 12px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+input,select{flex:1;padding:10px 12px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+select{flex:none}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 a{color:var(--ac);font-weight:600}
 .err{color:var(--red);min-height:1.4em;margin:10px 0 0;font-size:.92rem}
-/* lobby */
-.lobby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.lobby{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
 .code{font:800 clamp(2.4rem,9vw,3.6rem)/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;margin:10px 0}
 #jc{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
-/* dashboard */
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .pill{border:1px solid var(--bd);border-radius:99px;padding:4px 12px;font-size:.88rem;background:var(--card)}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:16px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;align-items:start}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .who{display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .dot{width:12px;height:12px;border-radius:50%}
 .who b{font-size:1.1rem}
@@ -36,21 +37,30 @@ a{color:var(--ac);font-weight:600}
 .xp{height:8px;border-radius:9px;background:var(--well);overflow:hidden;margin:6px 0}.xp i{display:block;height:100%;border-radius:9px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
 .stats div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
-.stats b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}.stats span{font-size:.75rem;color:var(--mut)}
+.stats b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}.stats span{font-size:.72rem;color:var(--mut)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px}
 .cal .wd{font-size:.7rem;color:var(--mut);text-align:center}
 .cal .d{aspect-ratio:1;border-radius:6px;background:var(--bg);font-size:.72rem;display:flex;align-items:flex-start;justify-content:flex-start;padding:3px 4px;border:1px solid var(--bd)}
 .cal .tdy{outline:2px solid var(--fg)}
-.topics{margin-top:12px;font-size:.88rem;color:var(--mut)}
-.chat{display:flex;flex-direction:column;height:min(70vh,620px)}
+.chat{display:flex;flex-direction:column;height:min(70vh,620px);position:sticky;top:90px}
 #msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px 10px}
 .m{max-width:85%;padding:7px 11px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere}
 .m.mine{align-self:flex-end;background:color-mix(in srgb,var(--me) 18%,var(--card))}
 .m.theirs{align-self:flex-start;background:color-mix(in srgb,var(--them) 16%,var(--card))}
 .m small{display:block;color:var(--mut);font-size:.72rem}
 .empty{color:var(--mut);text-align:center;margin:auto;font-size:.92rem}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chat{grid-column:1/-1;height:460px}}
-@media(max-width:620px){.grid,.lobby{grid-template-columns:minmax(0,1fr)}}
+.timer{margin-bottom:16px}
+.tbig{font:900 clamp(3rem,13vw,4.6rem)/1 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;text-align:center;margin:10px 0 6px;color:var(--fg)}
+.tmode{text-align:center;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:.85rem}
+.tbar{height:10px;border-radius:9px;background:var(--well);overflow:hidden;margin:8px 0 14px}.tbar i{display:block;height:100%;border-radius:9px;width:0;transition:width .5s}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 14px}
+.chips span{background:var(--well);border-radius:99px;padding:6px 12px;font-size:.88rem}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.garden{font-size:1.4rem;letter-spacing:.1em;text-align:center;margin:6px 0 0;overflow-wrap:anywhere}
+details.rules{margin-top:12px;font-size:.9rem;color:var(--mut)}details.rules summary{cursor:pointer;font-weight:700;color:var(--fg)}details.rules li{margin:4px 0}
+.ask{border:2px solid var(--ac);margin:16px 0}
+@media(prefers-reduced-motion:reduce){.tbar i{transition:none}}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.chat{height:460px;position:static}.lobby{grid-template-columns:minmax(0,1fr)}}
 </style>
 <link rel="stylesheet" href="theme.css">
 <style>
@@ -58,89 +68,154 @@ h1{font-size:clamp(1.8rem,5vw,2.4rem);line-height:1.1}.card{padding:22px}
 .cal .d{border:0;background:var(--well);flex-direction:column;justify-content:space-between}.cal .d em{font-style:normal;font-size:1.05rem;align-self:center;line-height:1}
 .stats div{background:var(--well)}.pill{background:var(--well);border:0;text-decoration:none}
 </style></head>
-<body><main id="app"><p class="sub">Loading…</p></main>
+<body><main id="app"><p class="sub" role="status"><span class="spin" aria-hidden="true"></span> Loading…</p></main>
 <script>
 {
-const $=s=>document.querySelector(s);
-const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
-let sb,me,room=null,members=[],data={},msgs=[],chan=null,cal={},busy=false;
+const $=s=>document.querySelector(s), esc=LI.esc;
+let sb,me,room=null,members=[],sum={},msgs=[],chan=null,cal={},busy=false,st=null,off=0,lastPhase=null,claiming=false,friends=null;
+const params=new URLSearchParams(location.search);
 
-/* ---- progress maths ---- */
-// shortcut: dayMap/streakInfo copied from app.html; move into one shared file if the rules change again
-const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-function dayMap(topics){const m={};(topics||[]).forEach(t=>(t.sessions||[]).forEach(x=>{const k=key(new Date(x.s));m[k]=(m[k]||0)+1}));return m}
-function streakInfo(m){const d=new Date();d.setHours(0,0,0,0);const today=m[key(d)]||0;let s=0,c=new Date(d);if(!today)c.setDate(c.getDate()-1);while(m[key(c)]){s++;c.setDate(c.getDate()-1)}
-  let miss=0;if(!today){const b=new Date(d);while(!m[key(b)]&&miss<30){miss++;b.setDate(b.getDate()-1)}}return{today,streak:s,miss}}
-/* ---- data ---- */
+/* ---- data: summaries only, never another person's raw study data ---- */
 async function load(){
   const r=await sb.from('room_members').select('room_code,user_id,display_name,joined_at').order('joined_at');
   if(r.error)return fail(r.error);
   members=r.data;room=members.length?members[0].room_code:null;
-  if(!room){stopLive();return lobby()}
-  const ids=members.map(m=>m.user_id);
-  const [d,m]=await Promise.all([sb.from('study_data').select('user_id,topics,updated_at').in('user_id',ids),
-    sb.from('messages').select('id,user_id,body,created_at').eq('room_code',room).order('created_at',{ascending:false}).limit(100)]);
-  if(d.error)return fail(d.error);if(m.error)return fail(m.error);
-  data={};d.data.forEach(x=>data[x.user_id]=x.topics||[]);msgs=m.data.reverse();
-  dash();live()}
+  if(!room){stopLive();st=null;return lobby()}
+  const [s,m]=await Promise.all([sb.rpc('room_summary'),sb.from('messages').select('id,user_id,body,created_at').eq('room_code',room).order('created_at',{ascending:false}).limit(100)]);
+  if(s.error)return fail(s.error);if(m.error)return fail(m.error);
+  sum={};(s.data||[]).forEach(x=>sum[x.user_id]=x);msgs=m.data.reverse();
+  await loadState(true);dash();live()}
+async function loadState(quiet){const r=await sb.rpc('room_state');if(r.error){if(!quiet)fail(r.error);return}
+  st=r.data;if(!st)return;off=new Date(st.server_now).getTime()-Date.now();paintTimer();
+  const mine=st.members.find(x=>x.is_me);
+  if(mine&&mine.block==='running'&&phase()!=='focus')claim()}// came back after the block ended: claim it
+const now=()=>Date.now()+off;
+function phase(){if(!st||!st.focus_ends_at)return 'idle';const t=now();return t<Date.parse(st.focus_ends_at)?'focus':t<Date.parse(st.break_ends_at)?'break':'idle'}
 function live(){
-  const partner=members.find(m=>m.user_id!==me.id);const want=room+':'+(partner?partner.user_id:'');
-  if(chan&&chan.want===want)return;stopLive();
-  chan=sb.channel('room-'+room).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'room_code=eq.'+room},p=>{if(!msgs.some(x=>x.id===p.new.id)){msgs.push(p.new);paintChat(true)}})
-    .on('postgres_changes',{event:'*',schema:'public',table:'room_members',filter:'room_code=eq.'+room},()=>load());
-  if(partner)chan.on('postgres_changes',{event:'*',schema:'public',table:'study_data',filter:'user_id=eq.'+partner.user_id},p=>{if(p.new&&p.new.topics){data[partner.user_id]=p.new.topics;dash()}});
-  chan.subscribe();chan.want=want}
+  if(chan&&chan.room===room)return;stopLive();
+  chan=sb.channel('room-'+room,{config:{broadcast:{self:false}}})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'room_code=eq.'+room},p=>{if(!msgs.some(x=>x.id===p.new.id)){msgs.push(p.new);paintChat(true)}})
+    .on('postgres_changes',{event:'*',schema:'public',table:'room_members',filter:'room_code=eq.'+room},()=>load())
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:'code=eq.'+room},()=>loadState(true))
+    .on('broadcast',{event:'progress'},()=>{loadState(true);refreshSummary()})
+    .subscribe(s=>{if(s==='SUBSCRIBED')loadState(true)});chan.room=room}
+function poke(){if(chan)chan.send({type:'broadcast',event:'progress',payload:{}})}// no data in it: just "refresh"
 function stopLive(){if(chan){sb.removeChannel(chan);chan=null}}
-setInterval(()=>{if(room&&!busy&&document.visibilityState==='visible')load()},30000);// safety net if live updates drop
-function fail(e){if(window.toast&&room)toast(e.message||String(e),true);const el=$('#err');if(el)el.textContent=e.message||String(e);else $('#app').innerHTML='<div class="card"><p class="err">'+esc(e.message||e)+'</p><p class="sub">If this mentions a missing table or function, run couple.sql in Supabase first.</p></div>'}
-const myName=()=>((me.user_metadata&&(me.user_metadata.full_name||me.user_metadata.name))||(me.email||'').split('@')[0]||'').slice(0,40);
+async function refreshSummary(){const s=await sb.rpc('room_summary');if(!s.error){sum={};(s.data||[]).forEach(x=>sum[x.user_id]=x);paintPeople()}}
+// safety net when Realtime drops: refresh state often during a block, everything else every 15 s
+setInterval(()=>{if(room&&!busy&&document.visibilityState==='visible')phase()==='idle'?load():loadState(true)},15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&room)loadState(true)});
+window.addEventListener('online',()=>{if(room)load()});
+function fail(e){const m=LI.friendly(e);if(room)toast(m,true);const el=$('#err');if(el)el.textContent=m;else $('#app').innerHTML='<div class="card"><p class="err">'+esc(m)+'</p><button class="g" onclick="location.reload()">Try again</button></div>'}
+const myName=()=>((me.user_metadata&&(me.user_metadata.full_name||me.user_metadata.name))||'').slice(0,40);
+function myTopics(){try{return JSON.parse(localStorage.getItem('study-tracker-v1:'+me.id)||'[]')||[]}catch(e){return[]}}
 
-/* ---- lobby: create or join ---- */
+/* ---- shared timer (server timestamps are the truth; this only counts down to them) ---- */
+const mm=s=>{s=Math.max(0,Math.ceil(s/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function paintTimer(){const box=$('#timer');if(!box||!st)return;
+  const p=phase(),mine=st.members.find(x=>x.is_me)||{},inBlock=mine.block==='running',host=st.host===me.id,grp=st.kind==='group',n=st.members.length;
+  const ready=st.members.filter(x=>x.ready).length,keepSel=$('#tsel')?$('#tsel').value:localStorage.getItem('li-room-topic')||'';
+  const label={focus:'Focus',break:'Break',idle:n<2?'Waiting for someone to join':'Ready up'}[p];
+  const chip=x=>{let s;if(p==='focus')s=x.block==='running'?'🔒 focusing':x.block==='completed'?'✅ done':x.block==='abandoned'?'gave up':'next block';
+    else s=x.ready?'✅ ready':x.block==='completed'&&p==='break'?'🌱 done, resting':'not ready';return `<span>${esc(x.display_name)}${x.is_me?' (you)':''} · ${s}</span>`};
+  let ctl='';
+  if(p==='focus'){ctl=inBlock?'<button class="g" id="giveup">Give up this block</button>':mine.block==='completed'?'<span class="sub">Block done. Waiting for the others.</span>':'<span class="sub">A block is running. You can join the next one.</span>'}
+  else if(n>=2){const ts=myTopics();
+    ctl=`<label class="sub" for="tsel" style="margin:0">Topic (only you see this)</label><select id="tsel"><option value="">No topic</option>${ts.map(t=>`<option value="${t.id}"${String(t.id)===keepSel?' selected':''}>${esc(t.name)}</option>`).join('')}</select>
+      <button id="rdy" class="${mine.ready?'g':''}">${mine.ready?'Not ready':p==='break'?'Ready for the next block':'I\'m ready'}</button>${grp&&host&&p==='idle'?`<button class="g" id="hst"${ready>=2&&mine.ready?'':' disabled'}>Start now (${ready} ready)</button>`:''}`}
+  box.innerHTML=`<div class="row sp"><h2 style="margin:0">Shared focus</h2><span class="pill" title="One flower for every block everyone here finished together">🌸 ${st.flowers} shared flower${st.flowers===1?'':'s'}</span></div>
+    <div class="tmode" style="color:var(--${p==='break'?'bk':'ac'})">${label}</div><div class="tbig" id="tt" role="timer" aria-label="Time left">${p==='idle'?mm(st.focus_seconds*1000):''}</div>
+    <div class="tbar"><i id="tb"></i></div><div class="chips">${st.members.map(chip).join('')}</div><div class="ctl">${ctl}</div>
+    ${st.flowers?`<p class="garden" aria-label="${st.flowers} shared flowers">${'🌸'.repeat(Math.min(st.flowers,60))}${st.flowers>60?' +'+(st.flowers-60):''}</p>`:''}
+    <details class="rules"><summary>How shared blocks work</summary><ul>
+      <li>${grp?'Everyone who is ready when the host starts (or when all are ready) is in the block.':'The block starts when both of you are ready.'} ${Math.round(st.focus_seconds/60)} min focus, then ${Math.round(st.break_seconds/60)} min break. Breaks earn nothing.</li>
+      <li><b>Joining late:</b> you watch the timer and join the next block.</li>
+      <li><b>Leaving the room or giving up:</b> that block earns you zero.</li>
+      <li><b>Disconnects:</b> keep this page open. If it can't check in for more than 5 minutes, or you don't come back within 10 minutes after the block ends, the block counts as abandoned. Refreshing or switching devices is fine.</li>
+      <li>Each finished block counts once for each person. A 🌸 grows when everyone in the block finishes.</li>
+      <li>Your topic stays private. Others only see that you're focusing.</li></ul></details>`;
+  if($('#tsel'))$('#tsel').onchange=e=>{try{localStorage.setItem('li-room-topic',e.target.value)}catch(_){}};
+  if($('#rdy'))$('#rdy').onclick=e=>call(e.currentTarget,'set_ready',{p_ready:!mine.ready,p_topic:$('#tsel').value?+$('#tsel').value:null});
+  if($('#hst'))$('#hst').onclick=e=>call(e.currentTarget,'host_start',{});
+  if($('#giveup'))$('#giveup').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again: this block earns nothing';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Give up this block'}},4000);return}call(b,'set_ready',{p_ready:false})};
+  tickTimer()}
+async function call(btn,fn,args){if(busy)return;busy=true;btn.disabled=true;const r=await sb.rpc(fn,args);busy=false;if(btn.isConnected)btn.disabled=false;
+  if(r.error)return toast(LI.friendly(r.error),true);if(r.data&&r.data.code){st=r.data;off=new Date(st.server_now).getTime()-Date.now();paintTimer()}poke()}
+function tickTimer(){if(!st)return;const p=phase(),t=$('#tt'),b=$('#tb');
+  if(p!==lastPhase){const was=lastPhase;lastPhase=p;
+    if(was==='focus'&&p!=='focus')claim();
+    if(was==='break'&&p==='idle')sb.rpc('tick_room').then(r=>{if(!r.error&&r.data){st=r.data;paintTimer()}});
+    if(was!==null)paintTimer()}
+  if(!t)return;
+  const end=p==='focus'?Date.parse(st.focus_ends_at):p==='break'?Date.parse(st.break_ends_at):0,len=(p==='focus'?st.focus_seconds:st.break_seconds)*1000;
+  if(p!=='idle'){t.textContent=mm(end-now());b.style.width=(100*(1-(end-now())/len))+'%';b.style.background=p==='break'?'var(--bk)':'var(--ac)';document.title=mm(end-now())+' · Study together'}
+  else{b.style.width='0';document.title='Study together · Locked In'}}
+setInterval(tickTimer,500);
+setInterval(()=>{if(st&&phase()==='focus'&&(st.members.find(x=>x.is_me)||{}).block==='running')sb.rpc('room_ping').then(r=>{if(r.data==='abandoned'){toast('You were away too long, so this block won\'t count.',true);loadState(true)}})},60000);
+async function claim(){if(claiming)return;claiming=true;let r;
+  for(let i=0;i<5;i++){r=await sb.rpc('finish_block');if(!r.error&&r.data.status!=='not_yet')break;await new Promise(z=>setTimeout(z,1500))}// retry: network blips or a clock a second early
+  claiming=false;if(r.error)return toast(LI.friendly(r.error),true);
+  if(r.data.status==='completed')toast(r.data.flower?'Block done together! A shared 🌸 grew.':'Focus block complete! 🔒');
+  else if(r.data.status==='abandoned')toast('This block counted as abandoned (away too long).',true);
+  poke();loadState(true);refreshSummary();LI.loadProgress()}
+
+/* ---- lobby ---- */
 function lobby(){
-  $('#app').innerHTML=`<div class="row sp"><div><h1>Study together 👫</h1><p class="sub">Pair up with one person. You each keep your own calendar and timer, and see each other's progress here.</p></div><a class="link-up" href="app.html">← Dashboard</a></div>
+  $('#app').innerHTML=`<div class="row sp"><div><h1>Study together 👫</h1><p class="sub">Study side by side with a shared timer. You each keep your own calendar; others only see your stats, never your topics or notes.</p></div></div>
   <div class="lobby">
-    <div class="card"><h2>Start a room</h2><p class="sub">You get a code. Send it to your study partner.</p><div class="row" style="margin-top:14px"><button id="mk">Create room</button></div></div>
+    <div class="card"><h2>Start a room</h2><p class="sub">You get a code. Send it to your study partner (2 people).</p><div class="row" style="margin-top:14px"><button id="mk">Create room</button></div></div>
     <div class="card"><h2>Join a room</h2><p class="sub">Enter the 6-character code your partner sent you.</p><form class="row" id="jf" style="margin-top:14px"><input id="jc" maxlength="6" placeholder="ABC123" aria-label="Room code" autocomplete="off" required><button>Join</button></form></div>
+    <div class="card"><h2>Group room</h2><p class="sub">Invite-only, for 3 to 6 friends. You're the host and start the timer.</p><div class="row" style="margin-top:14px"><label class="sub" for="gsz" style="margin:0">Size</label><select id="gsz">${[3,4,5,6].map(n=>`<option${n===4?' selected':''}>${n}</option>`).join('')}</select><button id="mg">Create group</button></div></div>
   </div>
-  <div class="card" style="margin-top:16px"><label for="nm" style="font-weight:600;font-size:.9rem">Name your partner sees</label><input id="nm" value="${esc(myName())}" maxlength="40" style="margin-top:6px;width:100%"></div>
+  <p class="sub" style="margin-top:14px">Want to invite a specific friend without codes? Use <a href="friends.html">Friends → Invite to study</a>.</p>
+  <div class="card" style="margin-top:16px"><label for="nm" style="font-weight:600;font-size:.9rem">Name others see in the room</label><input id="nm" value="${esc(myName())}" maxlength="40" style="margin-top:6px;width:100%"></div>
   <p class="err" id="err" role="alert"></p>`;
+  document.querySelectorAll('[data-inbox]').forEach(LI.badge);
   $('#mk').onclick=e=>rpc(e.currentTarget,'create_room',{p_name:$('#nm').value});
+  $('#mg').onclick=e=>rpc(e.currentTarget,'create_group_room',{p_name:$('#nm').value,p_max:+$('#gsz').value});
   $('#jf').onsubmit=e=>{e.preventDefault();rpc(e.submitter||e.target.querySelector('button'),'join_room',{p_code:$('#jc').value,p_name:$('#nm').value})}}
 async function rpc(btn,fn,args){if(busy)return;busy=true;btn.disabled=true;$('#err').textContent='';
   const r=await sb.rpc(fn,args);busy=false;btn.disabled=false;if(r.error)return fail(r.error);load()}
 
 /* ---- dashboard ---- */
-function person(m,mine){
-  const topics=data[m.user_id]||[],map=dayMap(topics),i=streakInfo(map);
+const pad=n=>String(n).padStart(2,'0'),dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function person(m){
+  const s=sum[m.user_id]||{shares:false},mine=m.user_id===me.id,col=mine?'var(--me)':'var(--them)';
+  if(!s.shares)return `<section class="card" aria-label="${esc(m.display_name)}"><div class="who"><span class="dot" style="background:${col}"></span><b>${esc(m.display_name)}</b></div><p class="sub">${esc(m.display_name)} keeps their stats private. You can still study and chat together.</p></section>`;
   const now=new Date();now.setHours(0,0,0,0);const c=cal[m.user_id]||(cal[m.user_id]={y:now.getFullYear(),m:now.getMonth()});
-  const first=new Date(c.y,c.m,1),dim=new Date(c.y,c.m+1,0).getDate(),col=mine?'var(--me)':'var(--them)';
-  let week=0;const wk=new Date(now);wk.setDate(wk.getDate()-6);topics.forEach(t=>(t.sessions||[]).forEach(x=>{if(x.s>=wk.getTime())week++}));
-  let total=0;topics.forEach(t=>total+=(t.sessions||[]).length);const t=Rank.tierOf(total*30);
-  let g=['S','M','T','W','T','F','S'].map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
-  for(let d=1;d<=dim;d++){const dd=new Date(c.y,c.m,d),n=map[key(dd)]||0,em=n===0?'':n<2?'🌱':n<4?'🌿':n<6?'🌷':'🌻';
+  const first=new Date(c.y,c.m,1),dim=new Date(c.y,c.m+1,0).getDate(),t=Rank.tierOf(s.tier_minutes);
+  let g=['S','M','T','W','T','F','S'].map(w=>`<div class="wd" aria-hidden="true">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
+  for(let d=1;d<=dim;d++){const dd=new Date(c.y,c.m,d),n=(s.days||{})[dkey(dd)]||0,em=n===0?'':n<2?'🌱':n<4?'🌿':n<6?'🌷':'🌻';
     g+=`<div class="d${dd.getTime()===now.getTime()?' tdy':''}" title="${n} session${n===1?'':'s'}"><span>${d}</span>${em?`<em>${em}</em>`:''}</div>`}
-  const recent=topics.filter(t=>(t.sessions||[]).length).sort((x,y)=>y.sessions[y.sessions.length-1].e-x.sessions[x.sessions.length-1].e).slice(0,3).map(t=>esc(t.name)).join(', ');
   return `<section class="card" aria-label="${esc(m.display_name)}">
     <div class="who"><span class="dot" style="background:${col}"></span><b>${esc(m.display_name)}${mine?' (you)':''}</b></div>
-    <div class="mood">${Rank.badge(t,64)}<div><b style="color:${t.color};font-size:1.15rem">${t.name}</b><div class="xp"><i style="width:${t.pct}%;background:${t.color}"></i></div><span class="sub" style="margin:0">${Rank.hours(total*30)} locked in${t.next?' · '+Rank.hours(t.next.at-total*30)+' to '+t.next.name:''}</span></div></div>
-    <div class="stats"><div><b>${i.today}</b><span>today</span></div><div><b>🔥 ${i.streak}</b><span>day streak</span></div><div><b>${(week/2).toFixed(1)}h</b><span>last 7 days</span></div><div><b>${total}</b><span>sessions</span></div></div>
+    <div class="mood">${Rank.badge(t,64)}<div><b style="color:${t.color};font-size:1.15rem">${t.name}</b><div class="xp"><i style="width:${t.pct}%;background:${t.color}"></i></div><span class="sub" style="margin:0">${Rank.hours(s.tier_minutes)} ranked${t.next?' · '+Rank.hours(t.next.at-s.tier_minutes)+' to '+t.next.name:''}</span></div></div>
+    <div class="stats"><div><b>${s.today}</b><span>today</span></div><div><b>🔥 ${s.streak}</b><span>day streak</span></div><div><b>${LI.hm(s.week_minutes)}</b><span>this week</span></div><div><b>${s.sessions}</b><span>sessions</span></div></div>
     <div class="row sp"><button class="g" data-cal="${m.user_id}" data-d="-1" aria-label="Previous month" style="min-height:36px;padding:4px 12px">‹</button><b style="font-size:.92rem">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="g" data-cal="${m.user_id}" data-d="1" aria-label="Next month" style="min-height:36px;padding:4px 12px">›</button></div>
-    <div class="cal">${g}</div>
-    <div class="topics">${recent?'Recently: '+recent:'No topics studied yet.'}</div></section>`}
+    <div class="cal" role="img" aria-label="Sessions per day in ${first.toLocaleDateString(undefined,{month:'long'})}">${g}</div></section>`}
+function paintPeople(){const box=$('#people');if(!box)return;box.innerHTML=members.map(person).join('')+(members.length<(st?st.max_members:2)?`<section class="card"><p class="empty" style="margin:30px 0">${st&&st.kind==='group'?'Invite friends below to fill the room.':'Your partner\'s progress will show here.'}</p></section>`:'');
+  document.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const c=cal[b.dataset.cal],n=new Date(c.y,c.m+ +b.dataset.d,1);cal[b.dataset.cal]={y:n.getFullYear(),m:n.getMonth()};paintPeople()})}
+async function groupInvites(){const box=$('#ginv');if(!box)return;
+  try{friends=friends||(await LI.rpc('friends_overview')).friends}catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>';return}
+  const inRoom=new Set(members.map(m=>m.user_id)),L=friends.filter(f=>!inRoom.has(f.user_id));
+  box.innerHTML=`<h2>Invite friends</h2>${L.length?L.map(f=>`<div class="row sp" style="margin:6px 0"><span>${esc(f.name)}</span><button class="g" data-gi="${f.user_id}">Invite</button></div>`).join(''):'<p class="sub">All your friends are here, or you haven\'t added any yet. <a href="friends.html">Add friends</a></p>'}`;
+  box.querySelectorAll('[data-gi]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await LI.rpc('send_invite',{p_to:b.dataset.gi});b.textContent='Invited';toast('Invite sent')}catch(e){b.disabled=false;toast(e.message,true)}})}
 function dash(){
-  const mine=members.find(m=>m.user_id===me.id),partner=members.find(m=>m.user_id!==me.id);
+  const others=members.filter(m=>m.user_id!==me.id),grp=st&&st.kind==='group',full=members.length>=(st?st.max_members:2);
   const draft=$('#say')?$('#say').value:'',focus=document.activeElement&&document.activeElement.id==='say';
-  $('#app').innerHTML=`<div class="top"><div><h1>Study together</h1><p class="sub">Room <b>${esc(room)}</b> · ${partner?'connected with '+esc(partner.display_name):'waiting for your partner'}</p></div>
-    <div class="row"><a href="app.html" class="btn">🔒 Dashboard</a><a href="leaderboard.html" class="btn">🏆 Ranking</a><button class="g" id="cp">Copy code</button><button class="g" id="lv">Leave room</button></div></div>
-    ${partner?'':`<div class="card" style="text-align:center;margin-bottom:16px"><p class="sub">Send this code to your study partner. They open Study together and choose Join a room.</p><div class="code">${esc(room)}</div><p class="sub">This page updates by itself when they join.</p></div>`}
-    <div class="grid">${person(mine,true)}${partner?person(partner,false):`<section class="card"><p class="empty" style="margin:40px 0">Your partner's progress will show here.</p></section>`}
+  $('#app').innerHTML=`<div class="top"><div><h1>${grp?'Group room':'Study together'}</h1><p class="sub">Room <b>${esc(room)}</b> · ${others.length?'with '+others.map(m=>esc(m.display_name)).join(', '):'waiting for '+(grp?'friends':'your partner')} · ${members.length}/${st?st.max_members:2}${grp?' · host: '+esc((members.find(m=>m.user_id===st.host)||{}).display_name||''):''}</p></div>
+    <div class="row">${grp?'':'<button class="g" id="cp">Copy code</button>'}<button class="g" id="lv">Leave room</button></div></div>
+    ${!others.length&&!grp?`<div class="card" style="text-align:center;margin-bottom:16px"><p class="sub">Send this code to your study partner, or invite a friend from the Friends page.</p><div class="code">${esc(room)}</div><p class="sub">This page updates by itself when they join.</p></div>`:''}
+    <section class="card timer" id="timer" aria-label="Shared timer"></section>
+    <div class="layout"><div><div class="people" id="people"></div>${grp&&!full?'<section class="card" id="ginv" style="margin-top:16px"></section>':''}</div>
       <section class="card chat" aria-label="Chat"><h2>Messages</h2><div id="msgs" aria-live="polite"></div>
-        <form class="row" id="sf"><input id="say" maxlength="500" placeholder="${partner?'Write a message…':'Your partner can read this once they join'}" aria-label="Message" autocomplete="off"><button>Send</button></form></section></div>
+        <form class="row" id="sf"><input id="say" maxlength="500" placeholder="${others.length?'Write a message…':'Others can read this once they join'}" aria-label="Message" autocomplete="off"><button>Send</button></form></section></div>
     <p class="err" id="err" role="alert"></p>`;
-  $('#say').value=draft;if(focus)$('#say').focus();paintChat(true);
-  document.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const c=cal[b.dataset.cal],n=new Date(c.y,c.m+ +b.dataset.d,1);cal[b.dataset.cal]={y:n.getFullYear(),m:n.getMonth()};dash()});
-  $('#cp').onclick=async e=>{try{await navigator.clipboard.writeText(room);e.currentTarget.textContent='Copied'}catch(_){e.currentTarget.textContent=room}};
-  $('#lv').onclick=async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to leave';toast(partner?'Leaving keeps your partner in the room.':'Leaving deletes this room and its messages.');setTimeout(()=>{b.dataset.sure='';b.textContent='Leave room'},4000);return}e.currentTarget.disabled=true;const r=await sb.rpc('leave_room');if(r.error)return fail(r.error);stopLive();cal={};load()};
+  document.querySelectorAll('[data-inbox]').forEach(LI.badge);
+  $('#say').value=draft;if(focus)$('#say').focus();paintChat(true);paintPeople();paintTimer();groupInvites();
+  if($('#cp'))$('#cp').onclick=async e=>{try{await navigator.clipboard.writeText(room);e.currentTarget.textContent='Copied'}catch(_){e.currentTarget.textContent=room}};
+  $('#lv').onclick=async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to leave';toast(phase()==='focus'?'Leaving now gives up this block.':others.length?'Leaving keeps the others in the room.':'Leaving deletes this room and its messages.');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Leave room'}},4000);return}
+    b.disabled=true;const r=await sb.rpc('leave_room');if(r.error)return fail(r.error);poke();stopLive();cal={};load()};
   $('#sf').onsubmit=async e=>{e.preventDefault();const i=$('#say'),body=i.value.trim();if(!body)return;i.value='';
     const r=await sb.from('messages').insert({room_code:room,user_id:me.id,body}).select('id,user_id,body,created_at').single();
     if(r.error){i.value=body;return fail(r.error)}if(!msgs.some(x=>x.id===r.data.id)){msgs.push(r.data);paintChat(true)}}}
@@ -148,16 +223,34 @@ function paintChat(bottom){const box=$('#msgs');if(!box)return;box.replaceChildr
   if(!msgs.length){const p=document.createElement('p');p.className='empty';p.textContent='No messages yet. Say hi or leave a note for later.';box.append(p);return}
   const names={};members.forEach(m=>names[m.user_id]=m.display_name);
   msgs.forEach(x=>{const d=document.createElement('div'),s=document.createElement('small');d.className='m '+(x.user_id===me.id?'mine':'theirs');
-    s.textContent=(x.user_id===me.id?'You':names[x.user_id]||'Partner (left)')+' · '+new Date(x.created_at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    s.textContent=(x.user_id===me.id?'You':names[x.user_id]||'Someone who left')+' · '+new Date(x.created_at).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     d.append(s,document.createTextNode(x.body));box.append(d)});
   if(bottom)box.scrollTop=box.scrollHeight}
+
+/* ---- arriving from an invite: accept (if asked), then join; ask before leaving another room ---- */
+let waitHooked=false;
+async function inviteFlow(id,accept,leave){
+  const show=h=>{$('#app').innerHTML=`<div class="card ask" role="alertdialog" aria-labelledby="askt">${h}</div>`;const b=$('#app button');if(b)b.focus()};
+  try{if(accept)await LI.rpc('respond_invite',{p_id:id,p_accept:true});
+    await LI.rpc('join_invite',{p_id:id,p_leave_current:!!leave});
+    history.replaceState(null,'','couple.html');load();setTimeout(poke,1500)}
+  catch(e){const m=e.message,inv=LI.invites.find(i=>i.id===id)||{},who=inv.incoming?inv.from_name:inv.to_name;
+    if(m.startsWith('ROOM_CONFLICT:')){const c=m.split(':')[1];
+      show(`<h2 id="askt">You're already in room ${esc(c)}</h2><p class="sub">To join ${who?esc(who)+'\'s':'this'} session you need to leave that room (a block running there would count as given up). Nothing changes until you choose.</p>
+        <div class="row" style="margin-top:14px"><button id="cj">Leave ${esc(c)} and join</button><button class="g" id="cs">Stay in ${esc(c)}</button></div>`);
+      $('#cj').onclick=()=>inviteFlow(id,false,true);$('#cs').onclick=()=>{history.replaceState(null,'','couple.html');load()}}
+    else if(/hasn't accepted yet/.test(m)){show(`<h2 id="askt">Waiting for ${who?esc(who):'your friend'} to accept…</h2><p class="sub">You'll join the room automatically when they do.</p><div class="row" style="margin-top:14px"><button class="g" id="cs">Cancel invite</button><a class="btn" href="couple.html">Not now</a></div>`);
+      $('#cs').onclick=async()=>{try{await LI.rpc('cancel_invite',{p_id:id});toast('Invite cancelled')}catch(e){toast(e.message,true)}location.replace('couple.html')};
+      if(!waitHooked){waitHooked=true;LI.onInbox(()=>{const i=LI.invites.find(x=>x.id===id);if(i&&i.status==='accepted'&&/[?&]invite=/.test(location.search))inviteFlow(id)})}}
+    else if(/Accept the invite first/.test(m)){show(`<h2 id="askt">${who?esc(who)+' invited you':'Study invite'}</h2><div class="row" style="margin-top:14px"><button id="ia">Accept and join</button><button class="g" id="id">Decline</button></div>`);
+      $('#ia').onclick=()=>inviteFlow(id,true);$('#id').onclick=async()=>{try{await LI.rpc('respond_invite',{p_id:id,p_accept:false})}catch(e){}location.replace('friends.html?tab=invites')}}
+    else show(`<h2 id="askt">Can't join</h2><p class="err">${esc(m)}</p><div class="row" style="margin-top:14px"><a class="btn" href="friends.html?tab=invites">See invites</a><a class="btn" href="couple.html">Study together</a></div>`)}}
 
 /* ---- start ---- */
 (async()=>{
   if(!window.supabase||!window.SUPABASE_URL)return fail('Sign-in is not set up (config.js).');
-  sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  const s=(await sb.auth.getSession()).data.session;if(!s){location.replace('login.html');return}
-  me=s.user;sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.replace('login.html')});
-  load()})();
+  me=await LI.requireUser();sb=LI.client();LI.startInbox();
+  const inv=params.get('invite');
+  if(inv){await LI.refreshInbox();inviteFlow(inv,params.get('accept')==='1')}else load()})();
 }
 </script></body></html>

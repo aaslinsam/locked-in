@@ -6,6 +6,7 @@
 <script src="config.js"></script>
 <script src="rank.js"></script>
 <script src="theme.js"></script>
+<script src="social.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
 main{max-width:760px;margin:0 auto;padding:clamp(28px,5vw,48px) 16px 48px}
@@ -31,57 +32,71 @@ h1 span{display:block}.g1{color:var(--ac)}
 .empty{text-align:center;color:var(--mut);padding:30px}
 .small{font-size:.85rem;color:var(--mut);margin-top:10px}
 .small button{background:none;border:0;padding:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit}
+.tabs{display:flex;gap:6px;margin:0 0 16px}.tabs button{background:var(--card);color:var(--fg);border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:800}.tabs button[aria-selected=true]{background:var(--ac);color:#fff}
+.wk{font-size:.9rem;color:var(--mut);margin:0 0 14px}.ex{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}.ex a{min-height:44px}
+.chip{display:inline-flex;align-items:center;gap:5px}
 @media(max-width:560px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.r{grid-template-columns:34px 36px minmax(0,1fr) auto;padding:12px}.av{width:36px;height:36px}}
 </style></head>
 <body><main>
-  <h1><span class="g1">World ranking</span><span>who's locked in?</span></h1>
-  <p class="sub">Ranked by total study time. Every finished 30-minute session counts.</p>
+  <h1><span class="g1">Ranking</span><span>who's locked in?</span></h1>
+  <p class="sub" style="margin-bottom:16px">Your rank (Bronze to Diamond) is lifetime focus time. Your place among friends is this week's focus time.</p>
   <div id="me"></div>
-  <div class="tiers" id="tiers"></div>
-  <div class="list" id="list"><p class="empty">Loading…</p></div>
-  <p class="small"><a class="link-up" href="app.html">← Dashboard</a></p>
+  <div class="tabs" role="tablist"><button class="plain" role="tab" id="t-friends" aria-controls="panel" data-tab="friends">Friends · this week</button><button class="plain" role="tab" id="t-world" aria-controls="panel" data-tab="world">World · all time</button></div>
+  <section id="panel" role="tabpanel"><p class="empty" role="status">Loading…</p></section>
+  <div class="tiers" id="tiers" style="margin-top:22px"></div>
+  
 </main>
 <script>
 {
-const $=s=>document.querySelector(s);
-const esc=s=>{const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML};
-let sb,me,mine={min:0,board:null};
+const $=s=>document.querySelector(s),esc=LI.esc;
+let sb,me,mine={min:0,board:null},tab=new URLSearchParams(location.search).get('tab')==='world'?'world':'friends';
 
-// one card per metal, showing the hours each level starts at
 $('#tiers').innerHTML=['Bronze','Silver','Gold','Diamond'].map(m=>{const lv=Rank.tiers.filter(t=>t[0]===m);
   return `<div>${Rank.badge(Rank.tierOf(lv[0][2]*60),40)}<b style="color:${Rank.colors[m]}">${m}</b>${lv.map(t=>t[1]+': '+t[2]+'h').join(' · ')}</div>`}).join('');
 
 function meCard(){const t=Rank.tierOf(mine.min);
-  let h=`<div class="card me">${Rank.badge(t,84)}<div><p class="lv" style="color:${t.color}">${t.name}</p><div class="xp"><i style="width:${t.pct}%;background:${t.color}"></i></div>
-    <span style="color:var(--mut)">${Rank.hours(mine.min)} locked in${t.next?' · '+Rank.hours(t.next.at-mine.min)+' to '+t.next.name:''}</span></div></div>`;
-  h+=mine.board?`<p class="small" style="margin:-6px 0 18px">You're ranked as <b>${esc(mine.board)}</b>. <button id="rn" type="button">Change name</button> · <button id="lv" type="button">Leave the ranking</button></p>`
-    :`<div class="card join"><b style="color:var(--fg);font-size:1.1rem">Join the world ranking 🏆</b><div style="color:var(--mut)">Pick a nickname. Others will see only the nickname, your rank and your total hours.</div>
+  $('#me').innerHTML=`<div class="card me">${Rank.badge(t,84)}<div><p class="lv" style="color:${t.color}">${t.name}</p><div class="xp"><i style="width:${t.pct}%;background:${t.color}"></i></div>
+    <span style="color:var(--mut)">${Rank.hours(mine.min)} ranked${t.next?' · '+Rank.hours(t.next.at-mine.min)+' to '+t.next.name:''}${mine.place?' · <b style="color:var(--fg)">#'+mine.place+' this week</b> among friends':''}</span></div></div>`}
+const row=(x,place,score,sub)=>{const t=Rank.tierOf(x.tier),medal=['🥇','🥈','🥉'][place-1];
+  return `<div class="r${x.is_me?' mine':''}"><span class="pos" aria-label="Place ${place}">${medal||'#'+place}</span><span class="av" style="background:${t.color}" aria-hidden="true">${esc((x.name||'?').trim().charAt(0).toUpperCase())}</span>
+    <span class="nm">${esc(x.name)}${x.is_me?' (you)':''}<small class="chip">${Rank.badge(t,18)}${t.name}${sub?' · '+sub:''}</small></span><span class="sc">${score}</span></div>`};
+
+async function friends(){
+  const p=$('#panel');let r;try{r=await LI.rpc('friends_leaderboard')}catch(e){p.innerHTML='<p class="empty">'+esc(e.message)+'</p>';return}
+  const mr=r.find(x=>x.is_me);if(mr){mine.min=mr.tier_minutes;mine.place=mr.place;meCard()}
+  const end=LI.weekEnd(),days=Math.ceil((end-Date.now())/864e5);
+  let h=`<p class="wk">Week of ${LI.when(LI.weekStart(),{hour:undefined,minute:undefined})} · resets ${LI.when(end)} your time (Monday midnight India time, ${days} day${days===1?'':'s'} left). Equal totals share a place. Only sessions recorded live on the server count.</p>`;
+  if(r.length<2)h+='<div class="card empty">It\'s just you so far. <a href="friends.html">Add friends</a> to compare weeks. Friends who hide their stats aren\'t listed.</div>';
+  h+='<div class="list">'+r.map(x=>row({name:x.name+(x.username?'':''),tier:x.tier_minutes,is_me:x.is_me},x.place,LI.hm(x.week_minutes),x.username?'@'+esc(x.username):'')).join('')+'</div>';
+  p.innerHTML=h}
+
+async function world(){
+  const p=$('#panel');
+  let h=mine.board?`<p class="small" style="margin:0 0 14px">You're listed as <b>${esc(mine.board)}</b>. <button id="rn" type="button">Change name</button> · <button id="lv" type="button">Leave the world ranking</button></p>`
+    :`<div class="card join"><b style="color:var(--fg);font-size:1.1rem">Join the world ranking 🏆</b><div style="color:var(--mut)">Optional. Pick a public nickname (separate from your @username). Everyone signed in will see only the nickname, your rank and your total hours.</div>
       <form id="jf"><input id="nick" maxlength="24" minlength="2" required placeholder="Nickname" aria-label="Nickname" autocomplete="nickname"><button class="cta">Join</button></form></div>`;
-  $('#me').innerHTML=h;
+  const r=await sb.rpc('leaderboard',{p_limit:100});
+  if(r.error)h+='<p class="empty">Ranking unavailable: '+esc(LI.friendly(r.error))+'</p>';
+  else if(!r.data.length)h+='<p class="empty">Nobody has joined yet. Be the first! 🌱</p>';
+  else{let prev=0;h+='<div class="list">'+r.data.map(x=>{const gap=x.rank>prev+1&&prev?'<p class="gap">⋯</p>':'';prev=x.rank;return gap+row({name:x.name,tier:x.minutes,is_me:x.is_me},x.rank,Rank.hours(x.minutes))}).join('')+'</div>'}
+  p.innerHTML=h;
   const f=$('#jf');if(f)f.onsubmit=e=>{e.preventDefault();setBoard($('#nick').value.trim(),e.submitter)};
-  const rn=$('#rn');if(rn)rn.onclick=()=>{mine.board=null;meCard();$('#nick').value=mine.prev||'';$('#nick').focus()};
+  const rn=$('#rn');if(rn)rn.onclick=()=>{mine.prev=mine.board;mine.board=null;world().then(()=>{$('#nick').value=mine.prev||'';$('#nick').focus()})};
   const lv=$('#lv');if(lv)lv.onclick=()=>setBoard(null)}
 async function setBoard(name,btn){
   if(name!==null&&(name.length<2||name.length>24))return toast('Nicknames are 2 to 24 characters.',true);
   if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>'}
   const r=await sb.from('study_data').upsert({user_id:me.id,board_name:name},{onConflict:'user_id'});
-  if(r.error){if(btn){btn.disabled=false;btn.textContent='Join'}return toast(r.error.message,true)}
-  mine.prev=name||mine.board;mine.board=name;toast(name?'You\'re on the board as '+name+' 🏆':'You left the ranking.');meCard();list()}
-async function list(){
-  const r=await sb.rpc('leaderboard',{p_limit:100});
-  if(r.error){$('#list').innerHTML='<p class="empty">Ranking unavailable: '+esc(r.error.message)+'</p>';return}
-  if(!r.data.length){$('#list').innerHTML='<p class="empty">Nobody has joined yet. Be the first! 🌱</p>';return}
-  let prev=0;$('#list').innerHTML=r.data.map(x=>{const t=Rank.tierOf(x.minutes),medal=['🥇','🥈','🥉'][x.rank-1],gap=x.rank>prev+1&&prev?'<p class="gap">⋯</p>':'';prev=x.rank;
-    return gap+`<div class="r${x.is_me?' mine':''}"><span class="pos">${medal||x.rank}</span><span class="av" style="background:${t.color}" aria-hidden="true">${esc((x.name||'?').trim().charAt(0).toUpperCase())}</span>
-      <span class="nm">${esc(x.name)}${x.is_me?' (you)':''}<small>${Rank.badge(t,18)}${t.name}</small></span><span class="sc">${Rank.hours(x.minutes)}</span></div>`}).join('')}
+  if(r.error){if(btn){btn.disabled=false;btn.textContent='Join'}return toast(LI.friendly(r.error),true)}
+  mine.board=name;toast(name?'You\'re on the board as '+name+' 🏆':'You left the world ranking.');world()}
+function show(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===t);b.tabIndex=b.dataset.tab===t?0:-1});
+  $('#panel').setAttribute('aria-labelledby','t-'+t);history.replaceState(null,'','leaderboard.html'+(t==='world'?'?tab=world':''));
+  $('#panel').innerHTML='<p class="empty" role="status"><span class="spin" aria-hidden="true"></span> Loading…</p>';(t==='world'?world:friends)()}
+document.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>show(b.dataset.tab);b.onkeydown=e=>{if(/Arrow(Left|Right)/.test(e.key)){const o=document.querySelector('[data-tab]:not([aria-selected=true])');o.click();o.focus()}}});
 
 (async()=>{
-  sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  const s=(await sb.auth.getSession()).data.session;if(!s){location.replace('login.html');return}
-  me=s.user;
-  const r=await sb.from('study_data').select('topics,board_name').eq('user_id',me.id).maybeSingle();
-  if(r.error){$('#list').innerHTML='<p class="empty">'+esc(r.error.message)+'</p>';return}
-  let n=0;((r.data&&r.data.topics)||[]).forEach(t=>n+=(t.sessions||[]).length);mine={min:n*30,board:r.data&&r.data.board_name};
-  meCard();list()})();
+  me=await LI.requireUser();sb=LI.client();LI.startInbox();
+  const r=await sb.from('study_data').select('board_name').eq('user_id',me.id).maybeSingle();
+  mine.board=r.data&&r.data.board_name;meCard();show(tab)})();
 }
 </script></body></html>

@@ -1,0 +1,7 @@
+{
+  "name": "locked-in-dev",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test --test-concurrency=1 test/*.test.mjs" },
+  "devDependencies": { "@supabase/supabase-js": "2.45.4" }
+}

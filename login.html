@@ -5,6 +5,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="theme.js"></script>
+<script src="social.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
 main{max-width:576px;margin:0 auto;padding:clamp(32px,6vw,64px) 20px 40px}
@@ -42,11 +43,18 @@ input{width:100%;min-height:48px;padding:10px 14px}
   const msg=(t,k)=>{const m=document.getElementById('msg');m.textContent=t;m.className=k||''};
   const ready=window.supabase&&window.SUPABASE_URL&&!/YOUR-/.test(SUPABASE_URL);
   const app=new URL('app.html',location.href).href;
+  // a friend link or study invite survives sign-in: remembered here, picked up by app.html after Google / the email link
+  const next=LI.safeNext(new URLSearchParams(location.search).get('next')||'');
+  if(next){try{localStorage.setItem('li-next',JSON.stringify({n:next,t:Date.now()}))}catch(e){}
+    const lead=document.querySelector('.lead');
+    if(/add=/.test(next))lead.innerHTML='Sign in to <b>add your friend</b>. You\'ll go straight back to it.';
+    else if(/invite=/.test(next))lead.innerHTML='Sign in to <b>join your study session</b>. You\'ll go straight back to it.';
+    else lead.innerHTML+=' You\'ll return to the page you opened.'}
   const sb=ready?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
   const p=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1)),err=p.get('error_description')||p.get('error');
   if(err)msg('Sign-in failed: '+err,'err');
   if(!ready)msg('Sign-in is not set up yet: add your Supabase URL and anon key to config.js.','err');
-  else sb.auth.getSession().then(r=>{if(r.data.session)location.replace(app)});
+  else sb.auth.getSession().then(r=>{if(r.data.session){try{localStorage.removeItem('li-next')}catch(e){}location.replace(next||app)}});
   const busy=(b,on,label)=>{b.disabled=on;if(on){b.dataset.t=b.innerHTML;b.innerHTML='<span class="spin" aria-hidden="true"></span>'+label}else if(b.dataset.t)b.innerHTML=b.dataset.t};
   document.getElementById('show').onclick=e=>{e.currentTarget.style.display='none';document.getElementById('f').classList.add('open');document.getElementById('em').focus()};
   document.getElementById('g').onclick=async e=>{if(!sb)return;const b=e.currentTarget;busy(b,true,'Opening Google…');

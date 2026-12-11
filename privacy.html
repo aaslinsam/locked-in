@@ -18,16 +18,19 @@ main{max-width:680px;margin:0 auto;padding:40px 18px 64px}h1{font-size:2rem;line
 <li><b>Your account:</b> when you sign in with Google or an email link, we receive your email address and a user ID. With Google we may also receive your name and profile picture; we only use your name to suggest the display name you show a study partner.</li>
 <li><b>Your study data:</b> the topics you add, your notes and links, the start and end times of your study sessions, and the name you type for your report.</li>
 <li><b>World ranking (optional):</b> if you join, the nickname you choose, shown to other signed-in users with your rank and total study hours. You can leave at any time.</li>
-<li><b>Study together:</b> if you join a room, the display name you choose and the messages you send there.</li>
+<li><b>Study together:</b> if you join a room, the display name you choose and the messages you send there, plus whether you're ready and the times of shared focus blocks.</li>
+<li><b>Friends (optional):</b> your @username, the name friends see, your friend list, friend requests, your friend link, study invites (with the session time and an optional note) and private challenges you create or join.</li>
+<li><b>Session records:</b> for each completed focus block, its start and end time on our server, so rankings and challenges can't be double-counted. Your topic choice is stored with it but only you can see it.</li>
+<li><b>Settings:</b> your time zone (so your streak follows your own day), whether you share stats with friends, and your weekly goal.</li>
 </ul>
 <h2>How we use it</h2>
-<p>Only to sign you in, to show you your own study data on any device and, if you join a Study together room, to show your partner your progress (sessions, streak and topic names) and your messages. We don't sell it, share it with advertisers, show ads or use analytics or tracking cookies.</p>
+<p>Only to sign you in, to show you your own study data on any device, and to show the people you choose a summary of your progress: accepted friends and people in your room see your name, rank, streak, sessions per day and focus time this week (unless you turn off sharing in Friends → Settings), and challenge members see your progress in that challenge (unless you hide it). Nobody else ever sees your topics, notes, links, email address or individual sessions. Your level is shown to friends and roommates with your other stats (same sharing switch). Study plans, exam countdowns and weekly goals are private to you, and XP and achievements are worked out from your session records, so no extra data is collected for them. Friend links can be reset at any time, and removing a friend ends their access straight away. We don't sell it, share it with advertisers, show ads or use analytics or tracking cookies.</p>
 <h2>Where it is stored</h2>
 <p>Accounts and study data are stored with <a href="https://supabase.com">Supabase</a>, our database and sign-in provider. Database rules allow each signed-in person to read and change only their own data. A copy is also kept in your browser's local storage so the app works offline. The website itself is hosted on GitHub Pages.</p>
 <h2>Google user data</h2>
 <p>We request only the basic "email" and "profile" permissions, and use them only to identify your account. Our use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 <h2>Deleting your data</h2>
-<p>In the app, "Delete all data" removes your topics, sessions and notes from your account and from the browser. To delete your account itself, email us and we'll remove it within 30 days.</p>
+<p>In the app, "Delete all data" removes your topics, sessions and notes from your account and from the browser, including your server session records. To delete your account itself, email us and we'll remove it within 30 days.</p>
 <h2>Contact</h2>
 <p>aaslinsam@gmail.com</p>
 </main></body></html>

@@ -6,9 +6,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="rank.js"></script>
+<script src="social.js"></script>
 <style>
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:26px 0 10px}
 .sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
@@ -63,16 +64,39 @@ h1{font-size:clamp(1.8rem,5vw,2.3rem);line-height:1.1}.card{padding:22px}main .c
 .cal .tdy{outline:2px solid var(--ac)}.cal .sel{box-shadow:inset 0 0 0 2px var(--fg)}
 #dlg .card{padding:24px}#dlg button{border-radius:8px;min-height:44px}
 .timer .time{color:var(--fg);font-weight:900;letter-spacing:-.02em}
-.hi{font-size:clamp(26px,4.5vw,40px);line-height:1.1;margin:0}.hi2{margin:4px 0 0;font-size:1.35rem;color:var(--ac)}</style></head>
+.goal{margin-bottom:12px}.goal .xp{margin:10px 0 0}main .card.topic.exam{display:block;margin-bottom:12px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hi{font-size:clamp(26px,4.5vw,40px);line-height:1.1;margin:0}.hi2{margin:4px 0 0;font-size:1.35rem}
+.hero{display:flex;gap:18px;align-items:center;margin-bottom:16px}.hero .m{flex:none;width:84px;height:84px;border-radius:24px;background:color-mix(in srgb,var(--ac) 14%,var(--card));display:grid;place-items:center}.hero .m svg{width:66px;height:66px}
+.hero .q{margin:6px 0 0;color:var(--mut);font-weight:700}.hero .acts{margin-left:auto;align-self:flex-start}
+@media(max-width:640px){.hero{flex-wrap:wrap}.hero .m{width:64px;height:64px}.hero .m svg{width:50px;height:50px}.hero .acts{margin-left:0;width:100%}}
+.tiles{margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.grid2>.card{margin:0}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.kick{font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.big{font-size:2.7rem;font-weight:900;line-height:1;letter-spacing:-.03em}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
+.week div{display:grid;gap:2px;justify-items:center;font-size:.72rem;font-weight:800;color:var(--mut)}
+.week i{font-style:normal;width:100%;max-width:42px;aspect-ratio:1;border-radius:12px;background:var(--well);display:grid;place-items:center;font-size:1.05rem}
+.week .on i{background:var(--t-solo);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--t-solo) 70%,#000)}
+.week .frz i{background:#9AD7F5}.week .now i{outline:3px solid var(--fg);outline-offset:1px}
+.lvl{display:flex;gap:14px;align-items:center}.lvl .badge{flex:none;width:64px;height:64px;border-radius:20px;background:var(--amb);color:#fff;display:grid;place-items:center;font-size:1.6rem;font-weight:900;box-shadow:0 4px 0 color-mix(in srgb,var(--amb) 70%,#000)}
+.plan{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:2px solid var(--well)}.plan:first-of-type{border-top:0}
+.plan .dots{display:flex;gap:4px;flex-wrap:wrap}.plan .dots b{width:16px;height:16px;border-radius:50%;background:var(--well);border:2px solid var(--bd)}.plan .dots b.y{background:var(--t-plan);border-color:var(--t-plan)}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ach .card{display:flex;gap:12px;align-items:center;padding:14px}.ach .ic{flex:none;width:56px;height:56px;border-radius:16px;background:color-mix(in srgb,var(--t-badge) 16%,var(--card));display:grid;place-items:center;font-size:1.8rem}
+.ach .lock .ic{filter:grayscale(1);opacity:.5}.ach .lock b{color:var(--mut)}.ach .sub{margin:0;font-size:.85rem}.ach .xp{margin:6px 0 0;height:8px}
+.days{display:flex;gap:6px;flex-wrap:wrap}.days label{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:10px;background:var(--well);font-weight:800;font-size:.85rem;cursor:pointer}.days input{width:18px;height:18px;flex:none;min-height:0}
+.form{display:grid;gap:12px}.form label.l{font-weight:800;font-size:.9rem;display:block;margin-bottom:4px}</style></head>
 <body><main id="app"></main>
 <div id="dlg" role="dialog" aria-modal="true"><div class="card"><p id="dlgm" style="margin-top:0"></p><input id="dlgi" style="display:none"><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="g" id="dlgn">Cancel</button><button id="dlgy">OK</button></div></div></div>
 <input type="file" id="imp" accept=".json,application/json" style="display:none">
 <script>
-var S={topics:[],cur:null,view:'home',mode:'study',rem:1800,run:false,end:0,began:null,range:30,cal:null,sel:null,pend:[],ringN:[],ring:false},
+var FOC=1800,BRK=600;// focus / break seconds; the server's values replace these on load
+var S={sid:null,topics:[],cur:null,view:'home',mode:'study',rem:1800,run:false,end:0,began:null,range:30,cal:null,sel:null,pend:[],ringN:[],ring:false},
 KEY='study-tracker-v1',NK='study-tracker-name',RK='study-tracker-run',AC=null,NAME='',CLOUD=null,SYNC='This browser only';
 function loadLocal(uid){KEY+=':'+uid;NK+=':'+uid;RK+=':'+uid;// per-user cache so two accounts on one browser never mix
   try{var r=localStorage.getItem(KEY);if(r)S.topics=JSON.parse(r)||[];NAME=localStorage.getItem(NK)||''}catch(e){}S.topics.forEach(norm)}
-function norm(t){t.link=t.link||'';t.note=t.note||'';t.sessions=(t.sessions||[]).map(function(x){return typeof x==='number'?{s:x-1800000,e:x}:x});return t}
+function norm(t){t.link=t.link||'';t.note=t.note||'';if(t.exam&&!(/^\d{4}-\d\d-\d\d$/.test(t.exam.date)&&t.exam.target>0))delete t.exam;if(t.exam&&!(Array.isArray(t.exam.days)&&t.exam.days.length&&t.exam.days.every(function(d){return d>=0&&d<=6&&d%1===0})))delete t.exam.days;t.sessions=(t.sessions||[]).map(function(x){return typeof x==='number'?{s:x-1800000,e:x}:x});return t}
 
 /* ---------- storage: one Supabase row per user (RLS-protected), localStorage as offline cache ---------- */
 // shortcut: whole topic list is saved as one row, last device to save wins; upgrade to a row per session if two devices are used at the same time
@@ -97,6 +121,34 @@ async function startCloud(sb,user){
   else if(S.topics.length)push();// first sign-in: upload what this browser had
   SYNC='Signed in as '+(user.email||'you')+' · saved to your account';render()}
 
+/* ---------- server-recorded sessions: one row per block, so devices can't overwrite or double-count ---------- */
+var PF='li-finish';// sessions whose server finish is still owed (offline when the timer ended)
+function uid4(){try{return crypto.randomUUID()}catch(e){return'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return(c^Math.random()*16>>c/4).toString(16)})}}
+function owed(){try{return JSON.parse(localStorage.getItem(PF+':'+(CLOUD&&CLOUD.uid))||'[]')}catch(e){return[]}}
+function setOwed(a){try{localStorage.setItem(PF+':'+(CLOUD&&CLOUD.uid),JSON.stringify(a))}catch(e){}}
+function serverStart(){if(!CLOUD)return;var id=uid4(),topic=S.cur;S.sid=id;
+  CLOUD.sb.rpc('start_focus',{p_id:id,p_topic:topic}).then(function(r){if(r.error&&S.sid===id)S.sid=null})}// offline: this one stays personal-only
+function serverFinish(id){if(!CLOUD)return;var a=owed();if(a.indexOf(id)<0)a.push(id);setOwed(a);retryOwed()}
+function retryOwed(){if(!CLOUD)return;owed().forEach(function(id){CLOUD.sb.rpc('finish_focus',{p_id:id}).then(function(r){
+  // keep only what may still succeed later (network, clock a few seconds early)
+  if(!r.error||!/fetch|network|not finished/i.test(r.error.message))setOwed(owed().filter(function(x){return x!==id}));if(!r.error)LI.loadProgress()})})}
+function dropSid(){if(S.sid&&S.mode==='study'&&CLOUD)CLOUD.sb.rpc('abandon_focus',{p_id:S.sid}).then(function(){});S.sid=null}
+// two-way history sync: server rows missing here are added (other devices, shared rooms); local sessions the server lacks are sent as personal history
+async function syncHistory(){if(!CLOUD)return;var sb=CLOUD.sb,rows=[],from=0;
+  while(true){var r=await sb.from('focus_sessions').select('id,topic_id,started_at,ended_at,block_id').eq('user_id',CLOUD.uid).eq('status','completed').order('ended_at').range(from,from+999);
+    if(r.error)return;rows=rows.concat(r.data);if(r.data.length<1000)break;from+=1000}
+  var byId={},ends=[],changed=false;S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.id)byId[x.id]=1;ends.push(x.e)})});ends.sort(function(a,b){return a-b});
+  function near(e){var lo=0,hi=ends.length;while(lo<hi){var m=(lo+hi)>>1;if(ends[m]<e-2000)lo=m+1;else hi=m}return lo<ends.length&&ends[lo]<=e+2000}
+  var srv=[];rows.forEach(function(r){var e=Date.parse(r.ended_at);srv.push(e);if(byId[r.id]||near(e))return;
+    var t=r.topic_id!=null&&S.topics.find(function(x){return x.id===r.topic_id});
+    if(!t&&(r.block_id||r.topic_id==null)){t=S.topics.find(function(x){return x.id===1});if(!t){t={id:1,name:'Shared sessions',link:'',note:'',sessions:[]};S.topics.push(t)}}
+    if(!t)return;t.sessions.push({s:Date.parse(r.started_at),e:e,id:r.id});t.sessions.sort(function(a,b){return a.s-b.s});changed=true});
+  srv.sort(function(a,b){return a-b});var ow=owed(),up=[];
+  function onSrv(e){var lo=0,hi=srv.length;while(lo<hi){var m=(lo+hi)>>1;if(srv[m]<e-2000)lo=m+1;else hi=m}return lo<srv.length&&srv[lo]<=e+2000}
+  S.topics.forEach(function(t){t.sessions.forEach(function(x){if(!onSrv(x.e)&&ow.indexOf(x.id)<0)up.push({topic:t.id,s:x.s,e:x.e})})});
+  for(var i=0;i<up.length;i+=2000)await sb.rpc('import_sessions',{p_items:up.slice(i,i+2000)});
+  if(changed){saveT();render()}}
+
 /* ---------- small helpers ---------- */
 function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
 function ea(s){return esc(s).replace(/"/g,'&quot;')}
@@ -120,19 +172,19 @@ function killN(a){a.forEach(function(o){try{o.stop()}catch(e){}})}
 function cancelPend(){killN(S.pend);S.pend=[]}
 function ring(){S.ring=true;try{navigator.vibrate&&navigator.vibrate([500,200,500,200,500])}catch(e){}clearTimeout(RT);RT=setTimeout(stopRing,9000)}
 function stopRing(){clearTimeout(RT);S.ring=false;killN(S.ringN);S.ringN=[];try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}render()}
-function total(){return S.mode==='study'?1800:600}
-function saveRun(){try{if(S.cur&&(S.run||S.rem<total()||S.mode==='break'))localStorage.setItem(RK,JSON.stringify({cur:S.cur,mode:S.mode,rem:S.rem,run:S.run,end:S.end,began:S.began}));else localStorage.removeItem(RK)}catch(e){}}
+function total(){return S.mode==='study'?FOC:BRK}
+function saveRun(){try{if(S.cur&&(S.run||S.rem<total()||S.mode==='break'))localStorage.setItem(RK,JSON.stringify({cur:S.cur,mode:S.mode,rem:S.rem,run:S.run,end:S.end,began:S.began,sid:S.sid}));else localStorage.removeItem(RK)}catch(e){}}
 function addTopic(){var i=document.getElementById('nt'),n=i.value.trim();if(!n)return;var t={id:Date.now(),name:n,link:'',note:'',sessions:[]};S.topics.push(t);saveT(t);i.value='';render()}
-function openTopic(id){S.cur=id;S.view='topic';S.mode='study';S.rem=1800;S.run=false;S.began=null;render()}
-function leave(v){cancelPend();if(S.ring)stopRing();S.run=false;S.began=null;S.cur=null;S.mode='study';S.rem=1800;S.view=v;saveRun();render()}
+function openTopic(id){S.cur=id;S.view='topic';S.mode='study';S.rem=FOC;S.sid=null;S.run=false;S.began=null;render()}
+function leave(v){dropSid();cancelPend();if(S.ring)stopRing();S.run=false;S.began=null;S.cur=null;S.mode='study';S.rem=FOC;S.view=v;saveRun();render()}
 function go(v){if(S.run)ask('The timer is running. Leave and reset it?',null,function(){leave(v)});else leave(v)}
-function toggle(){ctx();if(S.ring)stopRing();if(S.run){S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));S.run=false;cancelPend()}else{if(S.mode==='study'&&S.began===null)S.began=Date.now();S.end=Date.now()+S.rem*1000;S.run=true;sched(S.rem,S.mode);askNotif()}saveRun();render()}
-function reset(){cancelPend();if(S.ring)stopRing();S.run=false;S.mode='study';S.rem=1800;S.began=null;saveRun();render()}
+function toggle(){ctx();if(S.ring)stopRing();if(S.run){S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));S.run=false;cancelPend()}else{if(S.mode==='study'&&S.began===null){S.began=Date.now();serverStart()}S.end=Date.now()+S.rem*1000;S.run=true;sched(S.rem,S.mode);askNotif()}saveRun();render()}
+function reset(){dropSid();cancelPend();if(S.ring)stopRing();S.run=false;S.mode='study';S.rem=FOC;S.began=null;saveRun();render()}
 function done(){var t=cur();if(!t){leave('home');return}var late=Date.now()-S.end>5000;
-  if(!late){notify(S.mode==='study'?'30 minutes complete':'Break is over',S.mode==='study'?'Well done on '+t.name+'. Take your 10-minute break.':'Time to start the next session of '+t.name+'.');
+  if(!late){notify(S.mode==='study'?Math.round(FOC/60)+' minutes complete':'Break is over',S.mode==='study'?'Well done on '+t.name+'. Take your '+Math.round(BRK/60)+'-minute break.':'Time to start the next session of '+t.name+'.');
     if(!S.pend.length||!AC||AC.state!=='running'){cancelPend();sched(0,S.mode)}S.ringN=S.pend;S.pend=[];ring()}
-  if(S.mode==='study'){var e=S.end;t.sessions.push({s:S.began||e-1800000,e:e});S.began=null;saveT(t);S.mode='break';S.rem=600;S.end=e+600000;S.run=S.end>Date.now();if(S.run)sched((S.end-Date.now())/1000,'break');else{S.mode='study';S.rem=1800}}
-  else{S.mode='study';S.rem=1800;S.run=false}
+  if(S.mode==='study'){var e=S.end,x={s:S.began||e-FOC*1000,e:e};if(S.sid){x.id=S.sid;serverFinish(S.sid)}S.sid=null;t.sessions.push(x);S.began=null;saveT(t);S.mode='break';S.rem=BRK;S.end=e+BRK*1000;S.run=S.end>Date.now();if(S.run)sched((S.end-Date.now())/1000,'break');else{S.mode='study';S.rem=FOC}}
+  else{S.mode='study';S.rem=FOC;S.run=false}
   saveRun();render()}
 function tick(){if(!S.run)return;S.rem=Math.max(0,Math.ceil((S.end-Date.now())/1000));if(S.rem<=0){done();return}paint()}
 function paint(){var a=document.getElementById('tm'),b=document.getElementById('pb');document.title=(S.run?fmt(S.rem)+' · ':'')+'Locked In';if(!a)return;a.textContent=fmt(S.rem);b.style.width=(100*(total()-S.rem)/total())+'%'}
@@ -153,8 +205,8 @@ function setName(v){NAME=v;try{localStorage.setItem(NK,v)}catch(e){}put();var n=
 function okLink(l){return /^(obsidian|https?):\/\//i.test(l)}
 function lk(){var t=cur();return okLink(t.link)?'<a href="'+ea(t.link)+'" target="_blank" rel="noopener">Open note ↗</a>':(t.link?'<span class="sub">Link should start with obsidian:// or https://</span>':'')}
 function renameTopic(){var t=cur();ask('Rename topic',t.name,function(v){v=v.trim().slice(0,80);if(!v)return;t.name=v;saveT(t);render()})}
-function delTopic(){var t=cur();ask('Delete "'+t.name+'" and its '+t.sessions.length+' sessions? This cannot be undone.',null,function(){S.topics=S.topics.filter(function(x){return x!==t});saveT();leave('home')})}
-function wipeAll(){ask('Delete all topics, sessions and notes'+(CLOUD?' from this browser and your account':'')+'? This cannot be undone.',null,function(){S.topics=[];NAME='';put();try{localStorage.removeItem(KEY);localStorage.removeItem(NK);localStorage.removeItem(RK)}catch(e){}S.cal=null;S.sel=null;render()})}
+function delTopic(){var t=cur();ask('Delete "'+t.name+'" and its '+t.sessions.length+' sessions? This cannot be undone.',null,function(){S.topics=S.topics.filter(function(x){return x!==t});saveT();if(CLOUD)CLOUD.sb.rpc('forget_sessions',{p_topic:t.id}).then(function(){});leave('home')})}
+function wipeAll(){ask('Delete all topics, sessions and notes'+(CLOUD?' from this browser and your account':'')+'? This cannot be undone.',null,function(){S.topics=[];NAME='';put();if(CLOUD)CLOUD.sb.rpc('forget_sessions',{}).then(function(){});try{localStorage.removeItem(KEY);localStorage.removeItem(NK);localStorage.removeItem(RK)}catch(e){}S.cal=null;S.sel=null;render()})}
 
 /* ---------- backup ---------- */
 function saveFile(name,text,type){
@@ -162,7 +214,7 @@ function saveFile(name,text,type){
 function exportJSON(){saveFile('locked-in-backup-'+key(new Date())+'.json',JSON.stringify({v:1,name:NAME,topics:S.topics},null,1),'application/json')}
 function exportCSV(){var L=['topic,date,from,to,focused_min,span_min'];S.topics.forEach(function(t){t.sessions.forEach(function(x){L.push(['"'+t.name.replace(/"/g,'""')+'"',dt(x.s),tm(x.s),tm(x.e),30,Math.round((x.e-x.s)/60000)].join(','))})});saveFile('study-log-'+key(new Date())+'.csv',L.join('\n'),'text/csv')}
 document.getElementById('imp').onchange=function(){var f=this.files[0];this.value='';if(!f)return;f.text().then(function(txt){var d=JSON.parse(txt),n=0;if(!d||!Array.isArray(d.topics))throw new Error('not a Locked In backup');
-    d.topics.forEach(function(t){if(!t||typeof t.id!=='number'||typeof t.name!=='string')return;t=norm({id:t.id,name:t.name.slice(0,80),link:String(t.link||''),note:String(t.note||''),sessions:(t.sessions||[]).filter(function(x){return x&&typeof x.s==='number'&&typeof x.e==='number'}).map(function(x){return{s:x.s,e:x.e}})});
+    d.topics.forEach(function(t){if(!t||typeof t.id!=='number'||typeof t.name!=='string')return;t=norm({id:t.id,name:t.name.slice(0,80),link:String(t.link||''),note:String(t.note||''),exam:t.exam&&{date:String(t.exam.date),target:+t.exam.target,since:+t.exam.since||Date.now(),days:t.exam.days},sessions:(t.sessions||[]).filter(function(x){return x&&typeof x.s==='number'&&typeof x.e==='number'}).map(function(x){return{s:x.s,e:x.e}})});
       var o=S.topics.find(function(x){return x.id===t.id});if(o){var seen={};o.sessions.forEach(function(x){seen[x.e]=1});t.sessions.forEach(function(x){if(!seen[x.e])o.sessions.push(x)});o.sessions.sort(function(a,b){return a.s-b.s});saveT(o)}else{S.topics.push(t);saveT(t)}n++});
     if(!NAME&&typeof d.name==='string')setName(d.name);render();ask('Imported '+n+' topics.',null,function(){})}).catch(function(e){ask('Import failed: '+e.message,null,function(){})})};
 
@@ -190,7 +242,102 @@ function rankCard(){var n=0;S.topics.forEach(function(t){n+=t.sessions.length});
   return '<div class="card rank"><div class="rb">'+Rank.badge(t,92)+'</div><div><p class="lv" style="color:'+t.color+'">'+t.name+'</p><div class="sub" style="margin:0">'+hm(min)+' locked in</div>'+
     '<div class="xp" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(t.pct)+'"><i style="width:'+t.pct+'%;background:'+t.color+'"></i></div>'+
     '<div class="sub" style="margin:0">'+(t.next?hm(t.next.at-min)+' more to <b>'+t.next.name+'</b>':'Top rank. You made it to Diamond 3 💎')+'</div></div>'+
-    '<a class="btn wr" href="leaderboard.html">🏆 World ranking</a></div>'}
+    '<a class="btn wr" href="leaderboard.html">🏆 Ranking</a></div>'}
+
+/* ---------- weekly goal (resets Monday 00:00 India time, like the friends ranking) ---------- */
+var GOAL=null;// {kind:'sessions'|'minutes', target}
+function goalCard(){var ws=LI.weekStart(),n=0;S.topics.forEach(function(t){t.sessions.forEach(function(x){if(x.e>=ws)n++})});
+  if(!GOAL)return '<div class="card goal"><div class="row sp"><div><b>Weekly goal</b><div class="sub" style="margin:2px 0 0">Set a target for this week: sessions or focus time.</div></div><button class="g" onclick="editGoal()">Set a goal</button></div><div id="ge"></div></div>';
+  var have=GOAL.kind==='sessions'?n:n*30,pct=Math.min(100,Math.round(100*have/GOAL.target)),label=GOAL.kind==='sessions'?have+' of '+GOAL.target+' sessions':hm(have)+' of '+hm(GOAL.target);
+  return '<div class="card goal"><div class="row sp"><div><b>Weekly goal</b> · '+label+(pct>=100?' · done! 🎉':'')+'<div class="sub" style="margin:2px 0 0">Resets '+LI.when(LI.weekEnd())+' (Monday midnight India time)</div></div><button class="g" onclick="editGoal()">Edit</button></div>'+
+    '<div class="xp" role="progressbar" aria-label="Weekly goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%;background:var(--ac)"></i></div><div id="ge"></div></div>'}
+function editGoal(){var g=GOAL||{kind:'sessions',target:10};document.getElementById('ge').innerHTML='<form class="row" style="margin-top:12px" onsubmit="event.preventDefault();saveGoal()"><select id="gk" aria-label="Goal type"><option value="sessions"'+(g.kind==='sessions'?' selected':'')+'>Sessions</option><option value="minutes"'+(g.kind==='minutes'?' selected':'')+'>Focus minutes</option></select><input id="gt" type="number" min="1" max="100000" required value="'+g.target+'" aria-label="Goal target" style="max-width:140px"><button>Save</button>'+(GOAL?'<button type="button" class="g" onclick="saveGoal(true)">Remove</button>':'')+'</form>';document.getElementById('gt').focus()}
+function saveGoal(clear){var k=clear?null:document.getElementById('gk').value,t=clear?null:Math.round(+document.getElementById('gt').value);if(!clear&&!(t>0))return;
+  GOAL=clear?null:{kind:k,target:t};try{localStorage.setItem('li-goal:'+(CLOUD&&CLOUD.uid),JSON.stringify(GOAL))}catch(e){}render();
+  if(CLOUD)LI.rpc('update_profile',clear?{p_clear_goal:true}:{p_goal_kind:k,p_goal_target:t}).catch(function(e){toast('Goal saved on this device only: '+e.message,true)})}
+
+/* ---------- study plans (private, stored with the topic): exam or deadline, target sessions, study days ---------- */
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function val(id){var e=document.getElementById(id);return e?e.value:''}
+function examDays(d){var p=d.split('-'),ex=new Date(+p[0],p[1]-1,+p[2]),t=new Date();t.setHours(0,0,0,0);return Math.round((ex-t)/864e5)}
+function examDone(t){var n=0;t.sessions.forEach(function(x){if(x.s>=t.exam.since)n++});return n}
+// today's share = what was left this morning, spread evenly over the study days still to come (today included)
+function planInfo(t){var e=t.exam,days=e.days||[0,1,2,3,4,5,6],p=e.date.split('-'),end=new Date(+p[0],p[1]-1,+p[2]),today=new Date();today.setHours(0,0,0,0);
+  var td=0;t.sessions.forEach(function(x){if(x.s>=today.getTime()&&x.s>=e.since)td++});
+  var done=examDone(t),left=Math.max(0,e.target-done),n=0;
+  for(var d=new Date(today);d<=end;d.setDate(d.getDate()+1))if(days.indexOf(d.getDay())>=0)n++;
+  var isDay=days.indexOf(today.getDay())>=0;
+  return{td:td,per:isDay&&n?Math.ceil((left+td)/n):0,isDay:isDay,left:left,done:done}}
+console.assert((function(){var D=new Date();D.setHours(0,0,0,0);var t={sessions:[],exam:{date:iso(new Date(D.getTime()+2*864e5+36e5)),target:7,since:0}};return planInfo(t).per===3})(),'planInfo self-check: 7 sessions over 3 days = 3 today');
+function planForm(t){var e=t&&t.exam,days=e&&e.days||[0,1,2,3,4,5,6],W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  return '<form class="form" onsubmit="event.preventDefault();savePlan('+(t?t.id:'null')+')">'+
+    (t?'':'<div><label class="l" for="pt">Topic</label><select id="pt" style="width:100%" onchange="document.getElementById(\'pn\').hidden=this.value!==\'new\'">'+S.topics.map(function(o){return '<option value="'+o.id+'">'+esc(o.name)+'</option>'}).join('')+'<option value="new">+ New topic…</option></select>'+
+      '<input id="pn" placeholder="New topic name" maxlength="80" style="margin-top:8px" aria-label="New topic name"'+(S.topics.length?' hidden':'')+'></div>')+
+    '<div class="row" style="align-items:flex-end"><div style="flex:1;min-width:160px"><label class="l" for="exd">Exam or deadline</label><input id="exd" type="date" required min="'+iso(new Date())+'" value="'+(e?e.date:'')+'"></div>'+
+    '<div style="flex:1;min-width:130px"><label class="l" for="ext">Sessions to finish</label><input id="ext" type="number" min="1" max="999" required placeholder="e.g. 12" value="'+(e?e.target:'')+'"></div></div>'+
+    '<fieldset style="border:0;padding:0;margin:0"><legend class="l" style="font-weight:800;font-size:.9rem;margin-bottom:6px;padding:0">Study days</legend><div class="days">'+[1,2,3,4,5,6,0].map(function(d){return '<label><input type="checkbox" name="pd" value="'+d+'"'+(days.indexOf(d)>=0?' checked':'')+'>'+W[d]+'</label>'}).join('')+'</div></fieldset>'+
+    '<div class="row"><button>'+(e?'Update plan':'Create plan')+'</button>'+(e?'<button type="button" class="g" onclick="savePlan('+t.id+',true)">Remove plan</button>':'')+'</div></form>'}
+function savePlan(id,clear){var t=id!=null?S.topics.find(function(x){return x.id===id}):null;
+  if(clear){delete t.exam;saveT(t);render();toast('Plan removed');return}
+  var d=val('exd'),n=Math.round(+val('ext')),days=[].map.call(document.querySelectorAll('input[name=pd]:checked'),function(x){return +x.value}).sort();
+  if(!/^\d{4}-\d\d-\d\d$/.test(d)||!(n>0))return;
+  if(!days.length){toast('Pick at least one study day',true);return}
+  if(!t){var sel=val('pt');if(sel==='new'){var nm=val('pn').trim().slice(0,80);if(!nm){toast('Give the new topic a name',true);return}t={id:Date.now(),name:nm,link:'',note:'',sessions:[]};S.topics.push(t)}else t=S.topics.find(function(x){return x.id===+sel})}
+  if(!t)return;
+  t.exam={date:d,target:n,since:t.exam?t.exam.since:Date.now(),days:days};saveT(t);if(S.view==='plan')S.view='home';render();toast(t.name+': plan saved 📅')}
+function planCard(){var L=S.topics.filter(function(t){return t.exam&&examDays(t.exam.date)>=0}).sort(function(a,b){return a.exam.date<b.exam.date?-1:1});
+  var h='<div class="card"><div class="row sp"><p class="kick" style="margin:0">Today\'s plan</p><button class="g" onclick="go(\'plan\')">'+(L.length?'All plans':'Create plan')+'</button></div>';
+  if(!L.length)return h+'<p class="sub" style="margin:12px 0 0">Got an exam or a deadline? Make a plan and Locked In splits it into daily sessions for you. 📅</p></div>';
+  L.forEach(function(t){var i=planInfo(t),d=examDays(t.exam.date),dots='';
+    for(var j=0;j<Math.max(i.per,i.td);j++)dots+='<b class="'+(j<i.td?'y':'')+'"></b>';
+    var line=!i.left?'Plan complete 🎉':!i.isDay?'Rest day 😌':i.td>=i.per?'Today done ✓ ('+i.td+'/'+i.per+')':'Today: '+i.td+' of '+i.per;
+    h+='<div class="plan"><div style="flex:1"><b>'+esc(t.name)+'</b><div class="sub" style="margin:0">'+(d===0?'Exam today!':d===1?'Tomorrow':'In '+d+' days')+' · '+i.done+' of '+t.exam.target+' done</div>'+
+      '<div class="row" style="gap:8px;margin-top:4px"><div class="dots" aria-hidden="true">'+(i.isDay&&i.left?dots:'')+'</div><span class="sub" style="margin:0;font-weight:800">'+line+'</span></div></div>'+
+      '<button'+(i.isDay&&i.left&&i.td<i.per?'':' class="g"')+' onclick="openTopic('+t.id+')">'+(i.isDay&&i.left&&i.td<i.per?'Start':'Open')+'</button></div>'});
+  return h+'</div>'}
+function planView(){var L=S.topics.filter(function(t){return t.exam});
+  var h='<div class="row sp back"><button class="g" onclick="go(\'home\')">← Home</button></div><h1>Study plans 📅</h1><p class="sub">Pick a topic, your exam or deadline, how many sessions you want done and the days you can study. Locked In spreads the sessions over your study days and shows today\'s share on your home screen. Plans are private.</p>';
+  h+='<div class="card"><h2 style="margin-top:0">Create plan</h2>'+planForm(null)+'</div>';
+  if(L.length){h+='<h2>Your plans</h2>';L.forEach(function(t){var i=planInfo(t),d=examDays(t.exam.date);
+    h+='<button class="card topic" onclick="openTopic('+t.id+')"><div><b>'+esc(t.name)+'</b><span>'+(d<0?'Ended':d===0?'Today':'In '+d+' day'+(d===1?'':'s'))+' · '+i.done+' of '+t.exam.target+' sessions</span></div><span class="pill">Edit</span></button>'})}
+  return h}
+
+/* ---------- home: welcome, mode tiles, streak, level ---------- */
+function hero(){var g=greet();
+  return '<div class="card hero"><div class="m">'+(window.SB_MASCOT||'')+'</div><div><h1 class="hi">'+esc(g[0])+'</h1><p class="hand hi2">'+esc(g[1])+'</p><p class="q">How do you want to study today?</p><p class="sync" id="sync" style="margin:4px 0 0"></p></div>'+
+    '<div class="row acts"><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div>'}
+function soloGo(){var i=document.getElementById('nt');if(!i)return;i.scrollIntoView({behavior:'smooth',block:'center'});if(!S.topics.length)i.focus()}
+function tiles(){var P=LI.progress,plans=S.topics.filter(function(t){return t.exam&&examDays(t.exam.date)>=0}).length,
+  T=function(c,ic,name,n,act){return (act.charAt(0)==='h'?'<a class="tile" href="'+act.slice(5)+'"':'<button class="tile" onclick="'+act+'"')+' style="--c:var(--t-'+c+')"'+(c==='friends'?' data-inbox':'')+'><span class="ti" aria-hidden="true">'+ic+'</span>'+name+(n!==''?'<span class="tn">'+n+'</span>':'')+(act.charAt(0)==='h'?'</a>':'</button>')};
+  return '<div class="tiles">'+T('solo','🎯','Solo',S.topics.length||'','soloGo()')+T('room','👫','Study together','','href:couple.html')+T('friends','👯','Friends','','href:friends.html')+
+    T('rank','🏆','Ranking','','href:leaderboard.html')+T('plan','📅','Plans',plans||'','go(\'plan\')')+T('badge','🏅','Badges',P?P.achievements.filter(function(a){return a.done}).length+'/'+P.achievements.length:'','go(\'badges\')')+'</div>'}
+function streakCard(){var P=LI.progress&&LI.progress.streak,m=dayMap(),si=streakInfo(m),n=P?P.streak:si.streak,best=P?P.best:n,todayDone=P?P.today_done:!!si.today,rec={},frz={},W=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  if(P){P.recent.forEach(function(d){rec[d]=1});P.frozen.forEach(function(d){frz[d]=1})}
+  var now=new Date();now.setHours(0,0,0,0);var mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);var row='',said=[];
+  for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);var on=rec[iso(d)]||m[key(d)],fz=frz[iso(d)],isT=d.getTime()===now.getTime(),fut=d>now;
+    row+='<div class="'+(on?'on':fz?'frz':'')+(isT?' now':'')+'"><i>'+(on?'🔥':fz?'🧊':fut||isT?'':'·')+'</i>'+W[i].charAt(0)+'</div>';
+    said.push(W[i]+(on?' studied':fz?' frozen':fut?'':isT?' today':' missed'))}
+  var msg=todayDone?'Locked in today. See you tomorrow! ✨':n?'Study today to keep your streak alive.':'Finish a session to start a streak.';
+  return '<div class="card" id="streak"><div class="row sp"><p class="kick" style="margin:0">Streak</p><span class="chip">Best: '+best+'</span></div>'+
+    '<div style="margin-top:8px"><span class="big">'+(todayDone?'🔥':'🕯️')+' '+n+'</span> <b>day'+(n===1?'':'s')+'</b></div><p class="sub" style="margin:6px 0 0">'+msg+'</p>'+
+    '<div class="week" role="img" aria-label="This week: '+said.join(', ')+'">'+row+'</div>'+
+    '<p class="sub" style="margin:12px 0 0">🧊 '+(P&&!P.freeze_left?'This week\'s freeze is used up.':'1 streak freeze each week: it saves your streak if you miss a single day.')+'</p></div>'}
+function levelCard(){var P=LI.progress;
+  if(!P)return '<div class="card"><p class="kick">Level</p><p class="sub" style="margin:0">'+(CLOUD?'Loading your XP…':'Sign in to earn XP and achievements.')+'</p></div>';
+  var pct=Math.round(100*(P.xp-P.level_xp)/(P.next_xp-P.level_xp)),done=P.achievements.filter(function(a){return a.done}),
+    next=P.achievements.filter(function(a){return !a.done}).sort(function(a,b){return b.have/b.need-a.have/a.need})[0];
+  return '<div class="card"><p class="kick">Level & badges</p><div class="lvl"><div class="badge" aria-hidden="true">'+P.level+'</div><div style="flex:1"><b style="font-size:1.15rem">Level '+P.level+'</b>'+
+    '<div class="xp" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%;background:var(--amb)"></i></div>'+
+    '<span class="sub" style="margin:0">'+P.xp+' XP · '+(P.next_xp-P.xp)+' to level '+(P.level+1)+'</span></div></div>'+
+    '<div class="row sp" style="margin-top:14px"><span style="font-size:1.4rem;letter-spacing:.1em">'+(done.length?done.slice(-6).map(function(a){return '<span title="'+ea(a.name)+'">'+a.icon+'</span>'}).join(''):'<span class="sub" style="margin:0;font-size:.9rem;letter-spacing:0">No badges yet</span>')+'</span>'+
+    '<button class="g" onclick="go(\'badges\')">'+done.length+'/'+P.achievements.length+' badges</button></div>'+
+    (next?'<p class="sub" style="margin:10px 0 0">Next: '+next.icon+' <b>'+esc(next.name)+'</b> · '+esc(next.desc)+' ('+next.have+'/'+next.need+')</p>':'')+'</div>'}
+function badgesView(){var P=LI.progress,h='<div class="row sp back"><button class="g" onclick="go(\'home\')">← Home</button></div><h1>Achievements 🏅</h1>';
+  if(!P)return h+'<p class="sub">'+(CLOUD?'Loading…':'Sign in to earn achievements.')+'</p>';
+  h+='<p class="sub">Level '+P.level+' · '+P.xp+' XP. You get 10 XP for every session, 5 more for each block you finish with friends, and a bonus for every badge.</p><div class="ach">';
+  P.achievements.forEach(function(a){h+='<div class="card'+(a.done?'':' lock')+'"><div class="ic" aria-hidden="true">'+a.icon+'</div><div style="flex:1"><b>'+esc(a.name)+'</b> <span class="chip" style="padding:0 8px">+'+a.xp+' XP</span><p class="sub">'+esc(a.desc)+'</p>'+
+    (a.done?'<p class="sub" style="color:var(--ac-edge);font-weight:800">Unlocked ✓</p>':'<div class="xp" role="progressbar" aria-label="'+ea(a.name)+' progress" aria-valuemin="0" aria-valuemax="'+a.need+'" aria-valuenow="'+a.have+'"><i style="width:'+Math.round(100*a.have/a.need)+'%;background:var(--t-badge)"></i></div><p class="sub">'+a.have+' / '+a.need+'</p>')+'</div></div>'});
+  return h+'</div>'}
 
 /* ---------- views ---------- */
 function setRange(v){S.range=+v;render()}
@@ -208,7 +355,7 @@ function heat(){
     h+='<div class="day'+(isT?' tdy':'')+(S.sel===k?' sel':'')+'" role="button" tabindex="0" aria-label="'+d+': '+c+' session'+(c===1?'':'s')+'" title="'+c+' session'+(c===1?'':'s')+'" onclick="selDay(\''+k+'\')"><span>'+d+'</span>'+(c?'<em'+(isT&&c!==LASTN?' class="pop-in"':'')+'>'+em+'</em>':'')+'</div>';if(isT)LASTN=c}
   h+='</div>';
   var si=streakInfo(m);
-  h+='<div class="stats"><span><b>'+mc+'</b> this month</span><span><b>'+n+'</b> total</span><span><b>'+Object.keys(m).length+'</b> active days</span><span>🔥 <b>'+si.streak+'</b> day streak</span></div>';
+  h+='<div class="stats"><span><b>'+mc+'</b> this month</span><span><b>'+n+'</b> total</span><span><b>'+Object.keys(m).length+'</b> active days</span><span>🔥 <b>'+(LI.progress?LI.progress.streak.streak:si.streak)+'</b> day streak</span></div>';
   if(S.sel){var rows=[];S.topics.forEach(function(t){t.sessions.forEach(function(x){if(key(new Date(x.s))===S.sel)rows.push({t:t.name,s:x.s,e:x.e})})});rows.sort(function(a,b){return a.s-b.s});
     var p=S.sel.split('-'),ld=new Date(+p[0],p[1]-1,+p[2]);
     h+='<div class="dl"><b>'+dt(ld.getTime())+'</b>';
@@ -240,11 +387,15 @@ function render(){
   var h='';
   if(S.view==='topic'&&!cur())S.view='home';
   if(S.view==='report')h=report();
+  else if(S.view==='badges')h=badgesView();
+  else if(S.view==='plan')h=planView();
   else if(S.view==='home'){
-    h+='<div class="row sp"><div><h1 class="hi">'+esc(greet()[0])+'</h1><p class="hand hi2">'+esc(greet()[1])+'</p></div><div class="row"><a class="btn" href="couple.html">👫 Study together</a><a class="btn" href="leaderboard.html">🏆 Ranking</a><button class="g" onclick="go(\'report\')">Report</button>'+(CLOUD?'<button class="g" onclick="logout()">Log out</button>':'')+'</div></div><p class="sub">Add a topic, open it, and study in 30-minute sessions with 10-minute breaks.</p><p class="sync" id="sync"></p>';
+    h+=hero()+tiles();
+    h+='<div class="grid2">'+streakCard()+levelCard()+'</div>';
+    h+='<div class="grid2">'+planCard()+goalCard()+'</div>';
     h+=rankCard();
     h+='<div class="card">'+heat()+'</div>';
-    h+='<h2>Add a topic</h2><form class="row" onsubmit="event.preventDefault();addTopic()"><input id="nt" placeholder="What are you studying?" maxlength="80" aria-label="New topic"><button>Add</button></form>';
+    h+='<h2 id="topics">Add a topic</h2><form class="row" onsubmit="event.preventDefault();addTopic()"><input id="nt" placeholder="What are you studying?" maxlength="80" aria-label="New topic"><button>Add</button></form>';
     h+='<h2>Topics</h2>';
     if(!S.topics.length)h+='<div class="card empty">No topics yet. Add your first one above.</div>';
     S.topics.forEach(function(t){h+='<button class="card topic" onclick="openTopic('+t.id+')"><div><b>'+esc(t.name)+'</b><span>Tap to start a session</span></div><span class="pill">'+t.sessions.length+' sessions</span></button>'});
@@ -255,10 +406,11 @@ function render(){
     h+='<h2>Backup</h2><div class="card"><p class="sub" style="margin-top:0">Download a backup file now and then. You can import it on any device or browser.</p><div class="row"><button class="g" onclick="exportJSON()">Export backup</button><button class="g" onclick="document.getElementById(\'imp\').click()">Import backup</button>'+(S.topics.length?'<button class="g" onclick="wipeAll()">Delete all data</button>':'')+'</div></div>';
   }else{
     var t=cur(),isS=S.mode==='study';
-    h+='<div class="row sp back"><button class="g" onclick="go(\'home\')">← All topics</button><div class="row"><button class="g" onclick="renameTopic()">Rename</button><button class="g" onclick="delTopic()">Delete</button></div></div><h1>'+esc(t.name)+'</h1><p class="sub">30 min study, then 10 min break. <a href="https://www.youtube.com/watch?v=WPni755-Krg" target="_blank" rel="noopener">Study audio ↗</a></p>';
+    h+='<div class="row sp back"><button class="g" onclick="go(\'home\')">← All topics</button><div class="row"><button class="g" onclick="renameTopic()">Rename</button><button class="g" onclick="delTopic()">Delete</button></div></div><h1>'+esc(t.name)+'</h1><p class="sub">'+Math.round(FOC/60)+' min study, then '+Math.round(BRK/60)+' min break. Sessions recorded on the server while you are online count for friends and rankings. <a href="https://www.youtube.com/watch?v=WPni755-Krg" target="_blank" rel="noopener">Study audio ↗</a></p>';
     if(S.ring)h+='<div class="card row sp" style="border-color:var(--bk);margin-bottom:12px"><b>'+(S.mode==='break'?'30 minutes done! Break time.':'Break over. Ready for the next session.')+'</b><button onclick="stopRing()">Stop alarm</button></div>';
     h+='<div class="card timer"><div class="mode" style="color:var(--'+(isS?'ac':'bk')+')">'+(isS?'Study':'Break')+'</div><div class="time" id="tm" role="timer"></div><div class="bar"><i id="pb"></i></div>';
     h+='<div class="btns"><button onclick="toggle()">'+(S.run?'Pause':(S.rem<total()?'Resume':'Start '+(isS?'session':'break')))+'</button><button class="g" onclick="reset()">Reset</button></div>'+nl()+'</div>';
+    h+='<h2>Study plan</h2><div class="card">'+planForm(t)+'</div>';
     h+='<h2>Notes</h2><div class="card"><input id="lnk" placeholder="Obsidian or web link (obsidian://open?vault=…)" value="'+ea(t.link)+'" oninput="setLink(this.value)" aria-label="Note link"><div id="lk" style="margin-top:8px">'+lk()+'</div><textarea id="note" placeholder="Quick notes for this topic…" oninput="setNote(this.value)" aria-label="Notes">'+esc(t.note)+'</textarea></div>';
     h+='<h2>Completed sessions</h2><div class="card wrap">';
     if(!t.sessions.length)h+='<div class="empty">No completed sessions yet.</div>';
@@ -266,17 +418,27 @@ function render(){
       t.sessions.forEach(function(x,i){h+='<tr><td>'+(i+1)+'</td><td>'+dt(x.s)+'</td><td>'+tm(x.s)+'</td><td>'+tm(x.e)+'</td><td>30 min'+extra(x)+'</td></tr>'});
       h+='<tr><td colspan="4"><b>Total sessions: '+t.sessions.length+'</b></td><td><b>'+hm(t.sessions.length*30)+'</b></td></tr></table>'}
     h+='</div>'}
-  document.getElementById('app').innerHTML=h;paintSync();paint();
+  document.getElementById('app').innerHTML=h;paintSync();paint();if(window.LI&&LI.me)document.querySelectorAll('[data-inbox]').forEach(LI.badge);
   var f=fid&&document.getElementById(fid);if(f&&fid!=='dlgi'){f.focus();try{if(fs!=null)f.setSelectionRange(fs,fs)}catch(e){}}}
+function hashGo(){var h=location.hash;if(!h)return;history.replaceState(null,'','app.html');
+  if(h==='#badges')go('badges');else if(h==='#streak'){go('home');setTimeout(function(){var e=document.getElementById('streak');if(e)e.scrollIntoView({block:'center'})},60)}}
 (async function boot(){
   var app=document.getElementById('app');
   if(!window.supabase||!window.SUPABASE_URL||/YOUR-/.test(SUPABASE_URL)){app.innerHTML='<p class="sub">Sign-in is not set up yet (config.js is missing its Supabase keys).</p>';return}
-  var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),s=(await sb.auth.getSession()).data.session;
+  var sb=LI.client(),s=(await sb.auth.getSession()).data.session;
   if(!s){location.replace('login.html'+location.search+location.hash);return}// pass any sign-in error on so the login page can show it
+  // back from sign-in with a friend link or invite waiting: go there
+  try{var N=JSON.parse(localStorage.getItem('li-next')||'null');localStorage.removeItem('li-next');if(N&&Date.now()-N.t<3600e3&&LI.safeNext(N.n)){location.replace(LI.safeNext(N.n));return}}catch(e){}
+  LI.me=s.user;
   sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.replace('login.html')});
   loadLocal(s.user.id);
   // restore a timer that was running when the page was closed or reloaded
-  try{var R=JSON.parse(localStorage.getItem(RK)||'null');if(R&&S.topics.some(function(t){return t.id===R.cur})){S.cur=R.cur;S.view='topic';S.mode=R.mode;S.rem=R.rem;S.run=R.run;S.end=R.end;S.began=R.began;if(S.run&&S.end>Date.now())sched((S.end-Date.now())/1000,S.mode)}}catch(e){}
-  render();startCloud(sb,s.user)})();
+  try{var R=JSON.parse(localStorage.getItem(RK)||'null');if(R&&S.topics.some(function(t){return t.id===R.cur})){S.cur=R.cur;S.view='topic';S.mode=R.mode;S.rem=R.rem;S.run=R.run;S.end=R.end;S.began=R.began;S.sid=R.sid||null;if(S.run&&S.end>Date.now())sched((S.end-Date.now())/1000,S.mode)}}catch(e){}
+  try{GOAL=JSON.parse(localStorage.getItem('li-goal:'+s.user.id)||'null')}catch(e){}
+  render();hashGo();window.addEventListener('hashchange',hashGo);
+  LI.rpc('public_config').then(function(c){var idle=!S.run&&S.began===null&&(S.mode==='study'?S.rem===FOC:S.rem===BRK);FOC=c.focus_seconds;BRK=c.break_seconds;if(idle)S.rem=S.mode==='study'?FOC:BRK;render()}).catch(function(){});
+  await startCloud(sb,s.user);
+  if(CLOUD){LI.onProgress(function(){if(S.view!=='topic')render()});LI.startInbox();retryOwed();syncHistory();window.addEventListener('online',function(){retryOwed();syncHistory()});
+    LI.rpc('my_profile').then(function(p){var g=p.goal_kind?{kind:p.goal_kind,target:p.goal_target}:null;if(JSON.stringify(g)!==JSON.stringify(GOAL)){GOAL=g;try{localStorage.setItem('li-goal:'+s.user.id,JSON.stringify(g))}catch(e){}render()}}).catch(function(){})}})();
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('day')){e.preventDefault();e.target.click()}});
 </script></body></html>
